@@ -190,7 +190,7 @@
   function paintAvatar(el, name, avatar) {
     if (!el) return;
     const image = WH.profileAvatar(avatar);
-    if (image) el.innerHTML = `<img src="${image}" alt="">`;
+    if (image) el.innerHTML = `<img src="${WH.escape(image)}" alt="">`;
     else el.textContent = initials(name);
   }
 
@@ -198,7 +198,7 @@
   function chatAvatarMarkup(message) {
     const profile = WH.profileById(data, message.authorId);
     const image = WH.profileAvatar(profile?.avatar);
-    return image ? `<img src="${image}" alt="">` : WH.escape(initials(message.authorName || "C"));
+    return image ? `<img src="${WH.escape(image)}" alt="">` : WH.escape(initials(message.authorName || "C"));
   }
 
   function currentAvatar() {
@@ -256,7 +256,7 @@
         [["Days", value.days], ["Hours", value.hours], ["Minutes", value.minutes], ["Seconds", value.seconds]].map(([label, number]) => `<div><strong>${String(number).padStart(2, "0")}</strong><span>${label}</span></div>`).join("");
     });
     const next = WH.published(data.events).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0];
-    $("committeeNextEvent").innerHTML = next ? `<span class="calendar-tile"><b>${new Date(`${next.date}T12:00`).getDate()}</b>${new Date(`${next.date}T12:00`).toLocaleString("en", { month: "short" }).toUpperCase()}</span><div><strong>${WH.escape(next.name)}</strong><small>${next.time} · ${WH.escape(next.venue)}</small></div>` : "<p class=\"empty-inline\">No published events yet.</p>";
+    $("committeeNextEvent").innerHTML = next ? `<span class="calendar-tile"><b>${new Date(`${next.date}T12:00`).getDate()}</b>${new Date(`${next.date}T12:00`).toLocaleString("en", { month: "short" }).toUpperCase()}</span><div><strong>${WH.escape(next.name)}</strong><small>${WH.escape(next.time)} · ${WH.escape(next.venue)}</small></div>` : "<p class=\"empty-inline\">No published events yet.</p>";
     const open = data.planningTasks.filter(t => t.status !== "done");
     $("committeeTaskPreview").innerHTML = open.length ? open.slice(0, 3).map(t => `<div class="task-mini"><b class="status ${t.status}">${t.status.replace("_", " ")}</b><span><strong>${WH.escape(t.title)}</strong><small>${WH.escape(t.assignedTo || "Unassigned")}${t.dueOn ? ` · due ${WH.escape(t.dueOn)}` : ""}</small></span></div>`).join("") : "<p class=\"empty-inline\">No open tasks yet.</p>";
     const updates = WH.publicAnnouncements(data.announcements).slice(0, 3);
@@ -279,7 +279,7 @@
 
   function renderEvents() {
     const events = WH.published(data.events);
-    $("committeeEventList").innerHTML = events.length ? events.map((event, index) => `<article class="manage-card"><span class="calendar-tile"><b>${new Date(`${event.date}T12:00`).getDate()}</b>${new Date(`${event.date}T12:00`).toLocaleString("en", { month: "short" }).toUpperCase()}</span><div class="manage-copy"><h3>${WH.escape(event.name)}</h3><p>${event.time} · ${WH.escape(event.venue)}</p><small>${WH.escape(event.address)}</small></div><span class="event-index-sm">0${index + 1}</span></article>`).join("") : "<div class='empty-state'><span>✦</span><h3>No events yet</h3><p>The admin will publish the schedule here.</p></div>";
+    $("committeeEventList").innerHTML = events.length ? events.map((event, index) => `<article class="manage-card"><span class="calendar-tile"><b>${new Date(`${event.date}T12:00`).getDate()}</b>${new Date(`${event.date}T12:00`).toLocaleString("en", { month: "short" }).toUpperCase()}</span><div class="manage-copy"><h3>${WH.escape(event.name)}</h3><p>${WH.escape(event.time)} · ${WH.escape(event.venue)}</p><small>${WH.escape(event.address)}</small></div><span class="event-index-sm">0${index + 1}</span></article>`).join("") : "<div class='empty-state'><span>✦</span><h3>No events yet</h3><p>The admin will publish the schedule here.</p></div>";
   }
 
   function renderTasks() {
@@ -294,7 +294,7 @@
 
   function renderPhotos() {
     const photos = WH.published(data.photos);
-    $("committeeGallery").innerHTML = photos.length ? `<div class="committee-gallery-stage">${photos.map((photo, index) => `<figure class="${index === 0 ? "active" : ""}"><img src="${photo.url}" alt="${WH.escape(photo.caption)}"><figcaption>${WH.escape(photo.caption)}</figcaption></figure>`).join("")}</div>` : "<div class='empty-state'><span>✦</span><h3>No photos yet</h3><p>The admin will add photos when they're ready.</p></div>";
+    $("committeeGallery").innerHTML = photos.length ? `<div class="committee-gallery-stage">${photos.map((photo, index) => `<figure class="${index === 0 ? "active" : ""}"><img src="${WH.escape(photo.url)}" alt="${WH.escape(photo.caption)}"><figcaption>${WH.escape(photo.caption)}</figcaption></figure>`).join("")}</div>` : "<div class='empty-state'><span>✦</span><h3>No photos yet</h3><p>The admin will add photos when they're ready.</p></div>";
     let index = 0;
     if (photos.length > 1) {
       clearInterval(window.committeeGalleryTimer);

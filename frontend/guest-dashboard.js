@@ -133,14 +133,14 @@ function renderGuestDashboard() {
   });
 
   document.getElementById("storyTimeline").innerHTML = WH.published(data.stories).sort((a,b) => a.order - b.order).map((story, index) => `
-    <article class="${index % 2 ? "right" : ""}"><div class="story-year">${story.year}</div><span></span><div class="story-copy">
-    ${story.image ? `<img class="story-image" src="${story.image}" alt="${WH.escape(story.title)}" style="width:100%;border-radius:14px;margin-bottom:14px;display:block">` : ''}<small>CHAPTER ${String(index + 1).padStart(2, "0")}</small><h3>${WH.escape(story.title)}</h3><p>${WH.escape(story.content)}</p></div></article>`).join("");
+    <article class="${index % 2 ? "right" : ""}"><div class="story-year">${WH.escape(story.year)}</div><span></span><div class="story-copy">
+    ${story.image ? `<img class="story-image" src="${WH.escape(story.image)}" alt="${WH.escape(story.title)}" style="width:100%;border-radius:14px;margin-bottom:14px;display:block">` : ''}<small>CHAPTER ${String(index + 1).padStart(2, "0")}</small><h3>${WH.escape(story.title)}</h3><p>${WH.escape(story.content)}</p></div></article>`).join("");
   renderGallery();
   document.getElementById("guestEventList").innerHTML = WH.published(data.events).map((event, index) => {
     const date = new Date(`${event.date}T12:00`);
     return `<article><div class="event-index">0${index + 1}</div><div class="event-date-block"><strong>${date.getDate()}</strong>
       <span>${date.toLocaleString("en", {month:"short"}).toUpperCase()}<br>${date.getFullYear()}</span></div><div class="event-info">
-      <small>${event.time}</small><h3>${WH.escape(event.name)}</h3><p>${WH.escape(event.venue)}<br>${WH.escape(event.address)}</p></div>
+      <small>${WH.escape(event.time)}</small><h3>${WH.escape(event.name)}</h3><p>${WH.escape(event.venue)}<br>${WH.escape(event.address)}</p></div>
       <a href="https://maps.google.com/?q=${encodeURIComponent(event.address)}" target="_blank">Map ↗</a></article>`;
   }).join("");
   const announcements = WH.publicAnnouncements(data.announcements);
@@ -156,7 +156,7 @@ function renderGallery() {
   let index = 0;
   const show = () => {
     document.getElementById("galleryStage").innerHTML = photos.map((photo, photoIndex) => `<figure class="${photoIndex === index ? "active" : ""}">
-      <img src="${photo.url}" alt="${WH.escape(photo.caption)}"><figcaption><span>${String(photoIndex + 1).padStart(2, "0")}</span>${WH.escape(photo.caption)}</figcaption></figure>`).join("");
+      <img src="${WH.escape(photo.url)}" alt="${WH.escape(photo.caption)}"><figcaption><span>${String(photoIndex + 1).padStart(2, "0")}</span>${WH.escape(photo.caption)}</figcaption></figure>`).join("");
     document.getElementById("photoPosition").textContent = `${String(index + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`;
   };
   show();

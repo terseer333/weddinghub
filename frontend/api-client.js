@@ -311,9 +311,15 @@
         if (mine) remote = await request(`/api/weddings/${mine.id}`, { headers: adminHeaders });
       } catch (_) { remote = null; }
     }
-    if (!remote) {
-      const weddings = await request("/api/weddings");
-      remote = weddings.find(w => w.slug === data.wedding.slug);
+    if (!remote && data.wedding.slug) {
+      // The public lookup only returns { id, slug }, so load the full record with this
+      // browser's admin token and keep local names if that is not possible.
+      const weddings = await request(`/api/weddings?slug=${encodeURIComponent(data.wedding.slug)}`);
+      const found = Array.isArray(weddings) ? weddings.find(w => w.slug === data.wedding.slug) : null;
+      if (found) {
+        try { remote = await request(`/api/weddings/${found.id}`, { headers: adminHeaders }); }
+        catch (_) { remote = { ...found, partner_one: data.wedding.brideName, partner_two: data.wedding.groomName, date: data.wedding.date }; }
+      }
     }
     let createdNow = false;
     if (!remote) {

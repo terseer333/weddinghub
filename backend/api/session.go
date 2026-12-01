@@ -88,17 +88,27 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := models.NormalizeEmail(input.Email)
+	// Throttle repeated failures per email and address to slow password guessing.
+	guardKey := loginGuardKey(email, clientAddress(r))
+	if wait, blocked := a.userLoginGuard.blocked(guardKey); blocked {
+		w.Header().Set("Retry-After", fmt.Sprintf("%d", int(wait.Seconds())+1))
+		writeError(w, http.StatusTooManyRequests, "too many sign-in attempts; try again later")
+		return
+	}
 	// An unknown email gets the same status and comparable work as a wrong password.
 	user, err := a.repo.UserByEmail(email)
 	if err != nil {
 		_ = models.VerifyPassword(dummyPasswordHash, input.Password)
+		a.userLoginGuard.failed(guardKey)
 		writeError(w, http.StatusUnauthorized, "email or password is incorrect")
 		return
 	}
 	if err := models.VerifyPassword(user.PasswordHash, input.Password); err != nil {
+		a.userLoginGuard.failed(guardKey)
 		writeError(w, http.StatusUnauthorized, "email or password is incorrect")
 		return
 	}
+	a.userLoginGuard.succeeded(guardKey)
 	a.issueSession(w, user, http.StatusOK)
 }
 

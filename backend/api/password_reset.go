@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -99,7 +100,12 @@ func (a *API) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	allowed := a.resetLimiter.allow(passwordResetClientIP(r), email, a.now())
 	if a.passwordMailer != nil && allowed {
-		go a.deliverPasswordReset(email)
+		if serverless() {
+			// A serverless function may be frozen once it responds, so send before replying.
+			a.deliverPasswordReset(email)
+		} else {
+			go a.deliverPasswordReset(email)
+		}
 	}
 	writeJSON(w, http.StatusAccepted, map[string]string{"message": passwordResetReply})
 }
@@ -166,13 +172,22 @@ func (a *API) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.passwordMailer != nil {
-		go func() {
+		notify := func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 			defer cancel()
 			if err := a.passwordMailer.SendPasswordChanged(ctx, user.Email, user.DisplayName); err != nil {
 				log.Printf("password change notification delivery failed")
 			}
-		}()
+		}
+		if serverless() {
+			notify()
+		} else {
+			go notify()
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"message": "Your password has been reset. Sign in with your new password."})
 }
+
+// serverless reports whether the API runs as a Vercel function, where background goroutines
+// may never finish after the response is sent.
+func serverless() bool { return os.Getenv("VERCEL") != "" }

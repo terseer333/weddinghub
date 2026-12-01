@@ -65,6 +65,21 @@ def configure_api_url() -> None:
         page.write_text(content, encoding="utf-8")
 
 
+def add_pages_base_href() -> None:
+    """On Vercel the CDN serves /dashboard from pages/dashboard.html, so each page needs the
+    <base href="/pages/"> the Go server would otherwise inject for its relative asset paths."""
+    if not os.environ.get("VERCEL"):
+        return
+    head = re.compile(r"<head[^>]*>", re.IGNORECASE)
+    for page in (DIST / "pages").glob("*.html"):
+        content = page.read_text(encoding="utf-8")
+        if "<base " in content.lower():
+            continue
+        content = head.sub(lambda m: m.group(0) + '<base href="/pages/">', content, count=1)
+        page.write_text(content, encoding="utf-8")
+
+
 if __name__ == "__main__":
     copy_static_files()
     configure_api_url()
+    add_pages_base_href()

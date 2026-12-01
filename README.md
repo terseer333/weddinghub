@@ -35,6 +35,10 @@ python3 -m http.server 5500
 
 Then open `http://localhost:5500`. The Admin Dashboard shows **API connected** when the Go service is available. On its first connection it creates the wedding aggregate and cryptographically secure invitation tokens in PostgreSQL. The API is mandatory: when it is unavailable, the UI blocks with an explicit error instead of falling back to a local browser workspace.
 
+### Vercel deployment (free)
+
+The site is set up for Vercel: `vercel.json` builds the frontend into `dist`, serves it from Vercel's CDN, and runs the Go API from `api/index.go` as a serverless function. Step-by-step setup and the environment variables are in [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+
 ### Render deployment
 
 The Render Blueprint builds the frontend into `dist` and serves it from the Go `weddinghub` web service. Page requests such as `/`, `/login`, `/dashboard`, `/reset-password`, and `/api/...` therefore share one origin; the browser uses that origin for API calls, so no frontend API URL or cross-origin allowlist is needed. If you attach a custom domain, point it at this web service.

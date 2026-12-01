@@ -105,7 +105,7 @@
     const receptionVenue = wedding.receptionVenue || ((data.events || []).find(event => /reception/i.test(event.name || "")) || {}).venue || "";
 
     const dateData = parseWeddingDate(wedding.date);
-    const timeString = wedding.ceremonyTime ? `AT ${wedding.ceremonyTime}` : "";
+    const timeString = wedding.ceremonyTime ? `AT ${WH.escape(wedding.ceremonyTime)}` : "";
 
     const fontCouple = resolveFont(config.fonts?.couple, "cursive");
     const fontHeading = resolveFont(config.fonts?.heading, "serif");

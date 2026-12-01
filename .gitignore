@@ -1,5 +1,3 @@
-.aider*
-
 # Local build output, logs and stray captures — not part of the product
 backend/weddinghub-server
 *.log
@@ -8,8 +6,12 @@ Screenshot from *.png
 upload/
 dist/
 
-# Local agent scratch space
-.qwen/tmp/
+# AI coding-agent settings and scratch space (not part of the app)
+.qwen/
+.aider*
+
+# Vercel CLI link folder
+.vercel/
 
 # Real configuration and secrets; .env.example is the tracked template
 .env

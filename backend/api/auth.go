@@ -135,7 +135,8 @@ func (a *API) sessionUser(token string) (models.User, bool) {
 		return models.User{}, false
 	}
 	user, err := a.repo.UserByID(session.UserID)
-	if err != nil {
+	// A suspended account must not keep administering weddings through an old session.
+	if err != nil || user.Status == "suspended" {
 		return models.User{}, false
 	}
 	return user, true

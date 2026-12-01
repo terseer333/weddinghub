@@ -34,7 +34,9 @@ type API struct {
 	// startup. Empty means no administrator is configured and every admin route refuses callers.
 	adminEmail string
 	// loginGuard throttles repeated admin login failures.
-	loginGuard     *loginGuard
+	loginGuard *loginGuard
+	// userLoginGuard throttles repeated owner sign-in failures.
+	userLoginGuard *loginGuard
 	passwordMailer mailer.PasswordMailer
 	resetLimiter   *passwordResetLimiter
 }
@@ -77,6 +79,7 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 		now:            func() time.Time { return time.Now().UTC() },
 		adminEmail:     config.AdminEmail(),
 		loginGuard:     newLoginGuard(),
+		userLoginGuard: newLoginGuard(),
 		passwordMailer: passwordMailer,
 		resetLimiter:   newPasswordResetLimiter(),
 	}
@@ -244,16 +247,24 @@ func (a *API) myWeddings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// listWeddings exposes only identifiers and names so strangers cannot read guest,
-// committee, or planning data from a public directory.
-func (a *API) listWeddings(w http.ResponseWriter, _ *http.Request) {
-	weddings := a.repo.ListWeddings()
-	out := make([]weddingSummary, 0, len(weddings))
-	for _, wedding := range weddings {
-		out = append(out, weddingSummary{
-			ID: wedding.ID, Slug: wedding.Slug, Title: wedding.Title,
-			PartnerOne: wedding.PartnerOne, PartnerTwo: wedding.PartnerTwo, Date: wedding.Date, Status: wedding.Status,
-		})
+// weddingLookup is the only data an anonymous caller can learn about a wedding: its id and slug.
+type weddingLookup struct {
+	ID   string `json:"id"`
+	Slug string `json:"slug"`
+}
+
+// listWeddings resolves one wedding by ?slug= so a browser can find its wedding id. It no longer
+// lists every couple's names and dates to anonymous callers; without a slug it returns nothing.
+func (a *API) listWeddings(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimSpace(r.URL.Query().Get("slug"))
+	out := make([]weddingLookup, 0, 1)
+	if slug != "" {
+		for _, wedding := range a.repo.ListWeddings() {
+			if wedding.Slug == slug {
+				out = append(out, weddingLookup{ID: wedding.ID, Slug: wedding.Slug})
+				break
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -1437,6 +1448,14 @@ func getFontsCatalog() []models.FontItem {
 	}
 }
 
+// embeddedTemplatesJSON is the catalog compiled into a serverless build (see /api/index.go),
+// where the frontend folder is not on disk at runtime.
+var embeddedTemplatesJSON []byte
+
+// SetTemplatesCatalogJSON supplies a compiled-in templates.json for deployments without the
+// frontend folder on disk.
+func SetTemplatesCatalogJSON(data []byte) { embeddedTemplatesJSON = data }
+
 func getTemplatesCatalog() []models.Template {
 	// Support both repository-root runs and the backend/ working directory.
 	paths := []string{"frontend/templates/templates.json", "../frontend/templates/templates.json"}
@@ -1446,6 +1465,12 @@ func getTemplatesCatalog() []models.Template {
 			if err := json.Unmarshal(data, &list); err == nil && len(list) > 0 {
 				return list
 			}
+		}
+	}
+	if len(embeddedTemplatesJSON) > 0 {
+		var list []models.Template
+		if err := json.Unmarshal(embeddedTemplatesJSON, &list); err == nil && len(list) > 0 {
+			return list
 		}
 	}
 	// Fallback seed template matching download.webp
