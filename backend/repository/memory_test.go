@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 func TestMemoryRepositoryDefensiveCopyAndConcurrentReads(t *testing.T) {

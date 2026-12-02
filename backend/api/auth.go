@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 // actor is the authenticated caller resolved for a single wedding. Roles are wedding-scoped:

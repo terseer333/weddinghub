@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 // sessionTTL is how long a browser session stays valid.

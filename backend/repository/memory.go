@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 // profileRef scopes a stored profile to its wedding and actor.

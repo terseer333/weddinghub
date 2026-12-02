@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 // The wedding admin capability token is only ever revealed once, at creation, and it lives

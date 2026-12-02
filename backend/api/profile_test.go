@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 // profileTestBed creates a wedding with one accepted committee member and returns the

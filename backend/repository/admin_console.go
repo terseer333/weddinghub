@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 func (r *PostgresRepository) ListUsers(search, status string) ([]models.User, error) {

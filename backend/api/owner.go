@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 func (a *API) ownerWedding(w http.ResponseWriter, r *http.Request) (models.User, models.Wedding, bool) {

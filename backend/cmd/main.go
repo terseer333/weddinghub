@@ -15,10 +15,10 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"weddinghub/api"
-	"weddinghub/config"
-	"weddinghub/mailer"
-	"weddinghub/repository"
+	"weddinghub/backend/api"
+	"weddinghub/backend/config"
+	"weddinghub/backend/mailer"
+	"weddinghub/backend/repository"
 )
 
 func main() {

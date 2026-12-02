@@ -14,11 +14,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"weddinghub/config"
-	"weddinghub/delivery"
-	"weddinghub/mailer"
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/config"
+	"weddinghub/backend/delivery"
+	"weddinghub/backend/mailer"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 const (

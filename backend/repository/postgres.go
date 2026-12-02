@@ -15,7 +15,7 @@ import (
 
 	"github.com/lib/pq"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 //go:embed migrations/*.sql

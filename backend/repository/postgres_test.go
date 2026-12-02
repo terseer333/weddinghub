@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 // newTestPostgres connects to the database named by WEDDINGHUB_TEST_DATABASE_URL and

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 var (

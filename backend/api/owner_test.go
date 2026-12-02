@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 func TestOwnerWorkspaceUsesWeddingLinkedToSession(t *testing.T) {

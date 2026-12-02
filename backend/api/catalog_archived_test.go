@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 // The catalog reaches the client from frontend/templates/templates.json. Archived entries have to

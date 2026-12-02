@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"weddinghub/repository"
+	"weddinghub/backend/repository"
 )
 
 // Anonymous callers may resolve a slug to an id, but must not read couples' names or dates.

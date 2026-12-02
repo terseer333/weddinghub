@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"weddinghub/mailer"
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/mailer"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 type capturedReset struct{ to, name, token string }

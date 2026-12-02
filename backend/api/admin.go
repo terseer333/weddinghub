@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 // Admin login throttling. The limiter lives in memory, which matches this project's deployment

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 const (

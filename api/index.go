@@ -14,12 +14,12 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"weddinghub-vercel/frontend/templates"
+	"weddinghub/frontend/templates"
 
-	"weddinghub/api"
-	"weddinghub/config"
-	"weddinghub/mailer"
-	"weddinghub/repository"
+	"weddinghub/backend/api"
+	"weddinghub/backend/config"
+	"weddinghub/backend/mailer"
+	"weddinghub/backend/repository"
 )
 
 var (

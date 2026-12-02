@@ -3,7 +3,7 @@ package repository
 import (
 	"encoding/json"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 const (

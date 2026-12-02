@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 type dashboardResponse struct {

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"weddinghub/delivery"
-	"weddinghub/models"
-	"weddinghub/repository"
+	"weddinghub/backend/delivery"
+	"weddinghub/backend/models"
+	"weddinghub/backend/repository"
 )
 
 func TestGuestDashboardFiltersContentAndDoesNotLeakHash(t *testing.T) {

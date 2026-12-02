@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"weddinghub/models"
+	"weddinghub/backend/models"
 )
 
 type platformWedding struct {

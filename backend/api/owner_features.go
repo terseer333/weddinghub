@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"weddinghub/delivery"
-	"weddinghub/models"
+	"weddinghub/backend/delivery"
+	"weddinghub/backend/models"
 )
 
 func (a *API) createOwnerInvitation(w http.ResponseWriter, r *http.Request) {
