@@ -95,7 +95,7 @@ function renderInvitation() {
     if (guestPanel) guestPanel.hidden = true;
   } else if (!guest && !member) {
     if (greeting) greeting.textContent = "This invitation link is invalid or has expired.";
-    if (actions) actions.innerHTML = '<a class="button primary" href="../index.html">Return to WeddingHub</a>';
+    if (actions) actions.innerHTML = '<a class="button primary" href="/">Return to WeddingHub</a>';
     if (note) note.textContent = "";
   } else if (member) {
     if (greeting) greeting.textContent = `Dear ${member.name.split(" ")[0]}, you're invited to help plan and organize this wedding.`;
@@ -139,7 +139,7 @@ function updateResponseState() {
   const actions = document.getElementById("inviteActions");
   if (member) {
     if (member.invitationStatus === "accepted") {
-      if (actions) actions.innerHTML = `<a class="button ivory" href="committee-dashboard.html?token=${member.token}">Open committee workspace</a>`;
+      if (actions) actions.innerHTML = `<a class="button ivory" href="/committee-dashboard?token=${member.token}">Open committee workspace</a>`;
       if (note) note.textContent = "You've joined the wedding committee — your planning workspace is unlocked.";
     } else if (member.invitationStatus === "declined") {
       if (note) note.textContent = "Thank you for letting the couple know.";
@@ -147,7 +147,7 @@ function updateResponseState() {
     return;
   }
   if (guest.rsvp === "attending") {
-    if (actions) actions.innerHTML = `<a class="button ivory" href="guest-dashboard.html?token=${guest.token}">Open your guest dashboard</a>`;
+    if (actions) actions.innerHTML = `<a class="button ivory" href="/guest-dashboard?token=${guest.token}">Open your guest dashboard</a>`;
     if (note) note.textContent = `Your RSVP is confirmed for ${guest.partySize} ${guest.partySize === 1 ? "guest" : "guests"}.`;
   } else if (guest.rsvp === "declined") {
     if (note) note.textContent = "Thank you for letting the couple know. You can change your response anytime.";
@@ -226,8 +226,8 @@ async function submitResponse(event, mode, role = WeddingRoleSelector.selectedRo
   WH.toast(mode === "attending" ? "Invitation accepted — your dashboard is unlocked" : "Your response has been saved");
   if (mode === "attending") {
     const target = role === "committee"
-      ? `committee-dashboard.html?token=${(member || { token }).token}`
-      : `guest-dashboard.html?token=${(guest || { token }).token}`;
+      ? `/committee-dashboard?token=${(member || { token }).token}`
+      : `/guest-dashboard?token=${(guest || { token }).token}`;
     setTimeout(() => location.href = target, 600);
   }
 }

@@ -83,11 +83,11 @@
   });
   document.getElementById("menuButton").addEventListener("click",()=>{const open=!sidebar.classList.contains("open");sidebar.classList.toggle("open",open);backdrop.classList.toggle("open",open);document.body.classList.toggle("menu-open",open);});
   document.getElementById("sidebarClose").addEventListener("click",closeMenu);backdrop.addEventListener("click",closeMenu);
-  document.getElementById("adminSignOut").addEventListener("click",async()=>{try{await API.adminLogout();}catch(_){}window.location.replace("admin-login.html");});
+  document.getElementById("adminSignOut").addEventListener("click",async()=>{try{await API.adminLogout();}catch(_){}window.location.replace("/admin-login");});
   async function start(){
     if(!API){return;}
     try{const account=await API.adminMe();const name=account.display_name||account.email||"Administrator";adminName.textContent=name;adminEmail.textContent=account.email||"";document.getElementById("adminAvatar").textContent=initials(name);status.textContent="● Connected";status.classList.add("online");showSection("dashboard");}
-    catch(error){if(error.status===401||error.status===403){window.location.replace("admin-login.html"+(error.status===403?"?denied=1":""));return;}API.showFatalError(error.message);}
+    catch(error){if(error.status===401||error.status===403){window.location.replace("/admin-login"+(error.status===403?"?denied=1":""));return;}API.showFatalError(error.message);}
   }
   start();
 })();

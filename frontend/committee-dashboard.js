@@ -47,7 +47,7 @@
   function showGate(message = "") {
     $("committeeExperience").style.display = "none";
     $("committeeAccessGate").style.display = "grid";
-    $("committeeAccessGate").innerHTML = `<div><span class="brand-mark">W</span><p class="eyebrow">Private planning workspace</p><h1>Committee access required</h1><p>${message || "Only the wedding admin and invited committee members can open this workspace."}</p><a class="button primary" href="event.html?token=${encodeURIComponent(token || "")}">Return to invitation</a></div>`;
+    $("committeeAccessGate").innerHTML = `<div><span class="brand-mark">W</span><p class="eyebrow">Private planning workspace</p><h1>Committee access required</h1><p>${message || "Only the wedding admin and invited committee members can open this workspace."}</p><a class="button primary" href="/event?token=${encodeURIComponent(token || "")}">Return to invitation</a></div>`;
   }
 
   // reportAPIError surfaces a failed write instead of pretending it saved locally.
@@ -470,7 +470,7 @@
   $("addCommitteeAnnouncement").onclick = () => editAnnouncement();
   $("committeeModalClose").onclick = closeModal;
   $("committeeModal").onclick = event => { if (event.target === $("committeeModal")) closeModal(); };
-  $("committeeSignOut").onclick = () => { sessionStorage.removeItem("weddinghub_selected_role"); sessionStorage.removeItem("weddinghub_invitation_token"); location.href = `event.html?token=${encodeURIComponent(token || "")}`; };
+  $("committeeSignOut").onclick = () => { sessionStorage.removeItem("weddinghub_selected_role"); sessionStorage.removeItem("weddinghub_invitation_token"); location.href = `/event?token=${encodeURIComponent(token || "")}`; };
 
   document.addEventListener("click", async event => {
     const taskButton = event.target.closest("[data-task-action]");

@@ -43,7 +43,7 @@
                 password: form.elements.password.value
             });
             message.textContent = "Welcome. Opening the admin dashboard\u2026";
-            window.setTimeout(() => window.location.assign("admin.html"), 350);
+            window.setTimeout(() => window.location.assign("/admin"), 350);
         } catch (error) {
             message.textContent = error && error.status === 429
                 ? "Too many failed attempts from here. Wait a few minutes, then try again."

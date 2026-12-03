@@ -109,7 +109,7 @@
             </div>
             <div class="toolbar-group">
               <button class="button secondary compact" id="studioDownloadBtn">↓ Download PNG</button>
-              <a class="button primary compact" id="studioOpenPreviewBtn" href="event.html?preview=admin" target="_blank">Preview Card ↗</a>
+              <a class="button primary compact" id="studioOpenPreviewBtn" href="/event?preview=admin" target="_blank">Preview Card ↗</a>
             </div>
           </div>
           <div class="preview-stage-container" id="previewStageContainer">

@@ -13,6 +13,24 @@
   const HOLD_AFTER_TYPE = 2400;
   const HOLD_AFTER_ERASE = 700;
   const PAUSE_AFTER = /[.,;:!?]/;
+  // A signed-in visitor sees a way back to the workspace instead of "Log in" and "Sign up".
+  function showSignedIn() {
+    let signedIn = false;
+    try { signedIn = Boolean(localStorage.getItem("weddinghub_session_token")); } catch (_) {}
+    if (!signedIn) return;
+    document.querySelectorAll('a[href="/signup"]').forEach(link => {
+      link.href = "/dashboard";
+      link.textContent = "Open your dashboard";
+    });
+    // A login link beside a converted signup link would just repeat it, so it is hidden.
+    document.querySelectorAll('a[href="/login"]').forEach(link => {
+      if (link.parentElement && link.parentElement.querySelector('a[href="/dashboard"]')) link.hidden = true;
+      else { link.href = "/dashboard"; link.textContent = "Open your dashboard"; }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showSignedIn);
+  else showSignedIn();
+
   const reduceMotion = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
     : false;

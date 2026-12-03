@@ -25,7 +25,7 @@
       form.hidden = true;
       const login = document.createElement('a');
       login.className = 'auth-submit auth-submit-link';
-      login.href = '../pages/login.html';
+      login.href = '/login';
       login.textContent = 'Return to login';
       message.after(login);
     } catch (error) {

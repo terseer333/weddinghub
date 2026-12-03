@@ -31,7 +31,7 @@
     }
 
     function openWorkspace() {
-        window.setTimeout(() => window.location.assign("dashboard.html"), 450);
+        window.setTimeout(() => window.location.assign("/dashboard"), 450);
     }
 
     // The dashboard offers its guided tour to anyone who has never completed it, so a
@@ -76,6 +76,11 @@
         localStorage.removeItem("weddinghub_api_wedding_id");
     }
 
+    // A visitor who is already signed in goes straight to the workspace instead of the form.
+    if (API && API.sessionToken()) {
+        API.currentUser().then(user => { if (user) window.location.replace("/dashboard"); });
+    }
+
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!form.reportValidity()) return;
@@ -99,6 +104,8 @@
                     display_name: form.elements.fullName.value.trim()
                 });
                 initializeWedding(response);
+                // Create the wedding on the server now so every page and device can load it.
+                try { await API.bootstrap(window.WeddingHub.getData()); } catch (error) { console.warn("Wedding setup will finish on the dashboard.", error); }
                 message.textContent = "Account created. Opening your workspace\u2026";
             } else {
                 const response = await API.login({ email, password });

@@ -119,14 +119,16 @@
 
   async function load() {
     wireNavigation();
-    if (!token) { location.replace("login.html"); return; }
+    if (!token) { location.replace("/login"); return; }
     try {
       if (!API || !WH) throw new Error("WeddingHub could not load its API client.");
-      if (!await API.currentUser()) { location.replace("login.html"); return; }
+      if (!await API.currentUser()) { location.replace("/login"); return; }
       const linked = await API.bootstrap(WH.getData());
       if (linked?.data) WH.saveData(linked.data);
+      // No wedding on this account yet: show the setup form rather than an empty dashboard.
+      if (!linked?.weddingID && window.WeddingHubOwner) { await window.WeddingHubOwner.ensureWedding(); return; }
       const response = await fetch(API_URL, { headers: { Authorization: `Bearer ${token}` }, credentials: "same-origin" });
-      if (response.status === 401) { location.replace("login.html"); return; }
+      if (response.status === 401) { location.replace("/login"); return; }
       if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
       render(await response.json());
       if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });

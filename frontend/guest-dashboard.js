@@ -58,7 +58,7 @@ function showAccessGate() {
   document.getElementById("accessGate").innerHTML = `<div><span class="brand-mark">W</span><p class="eyebrow">Private wedding experience</p>
     <h1>${guest ? "Accept your invitation to enter." : "This guest link is invalid."}</h1>
     <p>Only invited guests who are attending can access this private space.</p>
-    <a class="button primary" href="${guest ? `event.html?token=${guest.token}` : "../index.html"}">${guest ? "Return to invitation" : "Return home"}</a></div>`;
+    <a class="button primary" href="${guest ? `/event?token=${guest.token}` : "/"}">${guest ? "Return to invitation" : "Return home"}</a></div>`;
 }
 
 // coupleMark draws the couple's initials around the styled ampersand used by the logo.
@@ -112,7 +112,7 @@ function renderGuestDashboard() {
   document.getElementById("fullLocation").textContent = `${wedding.venue}, ${wedding.city}`;
   document.getElementById("rsvpSummary").textContent = `Attending · Party of ${guest.partySize}`;
   document.getElementById("footerDate").textContent = `${WH.formatDate(wedding.date)} · ${wedding.city}`;
-  document.getElementById("myInvitation").href = `event.html?token=${guest.token}`;
+  document.getElementById("myInvitation").href = `/event?token=${guest.token}`;
   document.getElementById("guestLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
   document.getElementById("footerLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
   document.getElementById("coupleGroomName").textContent = wedding.groomName;
@@ -192,8 +192,8 @@ function openLightbox(photo) {
 
 document.getElementById("guestMenu").onclick = () => document.querySelector(".guest-links").classList.toggle("open");
 document.querySelectorAll(".guest-links a").forEach(link => link.onclick = () => document.querySelector(".guest-links").classList.remove("open"));
-document.getElementById("changeRSVP").onclick = () => location.href = `event.html?token=${guest?.token || ""}`;
-document.getElementById("rsvpPill").onclick = () => location.href = `event.html?token=${guest?.token || ""}`;
+document.getElementById("changeRSVP").onclick = () => location.href = `/event?token=${guest?.token || ""}`;
+document.getElementById("rsvpPill").onclick = () => location.href = `/event?token=${guest?.token || ""}`;
 document.getElementById("wishForm").onsubmit = async event => {
   event.preventDefault();
   const message = document.getElementById("wishMessage").value.trim();

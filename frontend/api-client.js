@@ -317,8 +317,9 @@
       const weddings = await request(`/api/weddings?slug=${encodeURIComponent(data.wedding.slug)}`);
       const found = Array.isArray(weddings) ? weddings.find(w => w.slug === data.wedding.slug) : null;
       if (found) {
+        // Adopt only a wedding this browser can administer; another couple's slug gets a unique suffix.
         try { remote = await request(`/api/weddings/${found.id}`, { headers: adminHeaders }); }
-        catch (_) { remote = { ...found, partner_one: data.wedding.brideName, partner_two: data.wedding.groomName, date: data.wedding.date }; }
+        catch (_) { data.wedding.slug = `${data.wedding.slug}-${Math.random().toString(36).slice(2, 6)}`; }
       }
     }
     let createdNow = false;
@@ -354,6 +355,21 @@
     }
     WeddingHub.saveData(data);
     return { data: mergeAPI(data, remote), weddingID };
+  }
+
+  // Fills a blank working copy with the couple's details, then creates the wedding for this account.
+  async function startWedding({ partnerOne, partnerTwo, date }) {
+    const data = WeddingHub.resetData();
+    Object.assign(data.wedding, {
+      brideName: partnerOne, groomName: partnerTwo, date: date ? `${date}T10:00:00` : "",
+      slug: weddingSlug(partnerOne, partnerTwo),
+      message: `${partnerOne} & ${partnerTwo} invite you to share in the joy of their wedding celebration.`
+    });
+    WeddingHub.saveData(data);
+    localStorage.removeItem(API_ID_KEY);
+    const linked = await bootstrap(data);
+    if (linked && linked.data) WeddingHub.saveData(linked.data);
+    return linked;
   }
 
   async function saveWedding(data) {
@@ -571,7 +587,7 @@
     createOwnerCommitteeRole, deleteOwnerCommitteeRole, updateOwnerCommitteeMember, deleteOwnerCommitteeMember,
     addGuest, sendInvitation, respond, updateRSVP, invitation, dashboard, sendMessage,
     forgotPassword, resetPassword,
-    signup, login, logout, currentUser, sessionToken, clearSession,
+    signup, login, logout, currentUser, sessionToken, clearSession, startWedding,
     adminLogin, adminLogout, adminMe, adminDashboard, adminUsers, adminSetUserStatus, adminDeleteUser,
     adminWeddings, adminSetWeddingStatus, adminDeleteWedding, adminAuditLogs, adminLoginAttempts,
     adminOverview, adminRoster, committeeDashboard, committeeChat, sendCommitteeMessage, createTask, updateTask, deleteTask,
