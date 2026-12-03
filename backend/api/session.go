@@ -162,10 +162,19 @@ func (a *API) requireUser(w http.ResponseWriter, r *http.Request) (models.User, 
 	}
 	session, err := a.repo.SessionByHash(models.HashToken(token))
 	if err != nil {
+		// Only a missing or expired session signs the visitor out; a database hiccup is retryable.
+		if !errors.Is(err, repository.ErrNotFound) {
+			writeError(w, http.StatusServiceUnavailable, "could not verify your session; try again")
+			return models.User{}, false
+		}
 		writeUnauthorized(w)
 		return models.User{}, false
 	}
 	user, err := a.repo.UserByID(session.UserID)
+	if err != nil && !errors.Is(err, repository.ErrNotFound) {
+		writeError(w, http.StatusServiceUnavailable, "could not verify your session; try again")
+		return models.User{}, false
+	}
 	if err != nil || user.Status == "suspended" {
 		writeUnauthorized(w)
 		return models.User{}, false

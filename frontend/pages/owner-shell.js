@@ -107,7 +107,9 @@
   (async () => {
     const token = api.sessionToken();
     if (!token) { login(); return; }
-    const user = await api.currentUser();
+    let user;
+    try { user = await api.currentUser(); }
+    catch (_) { toast("WeddingHub is slow to respond. Refresh the page in a moment.", "error"); return; }
     if (!user) { login(); return; }
     app.querySelector("#user-name").textContent = user.display_name || user.email;
     app.querySelector("#user-role").textContent = "Wedding owner";

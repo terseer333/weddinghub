@@ -15,14 +15,14 @@ const API = WeddingHubAPI;
 // The stored session must still be valid server-side; an expired or revoked one returns
 // the visitor to the sign-in page.
 (async () => {
-  const user = await API.currentUser();
-  if (!user) {
+  const user = await API.currentUser().catch(() => undefined);
+  if (user === null) {
     location.replace("/login");
     return;
   }
   // The platform administrator gets a discreet way back to the admin console. Revealing this link
   // grants nothing: the console re-checks the account on the server for every request.
-  if (user.is_admin) {
+  if (user && user.is_admin) {
     const link = document.getElementById("siteAdminLink");
     if (link) link.style.display = "";
   }

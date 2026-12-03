@@ -122,7 +122,7 @@
     if (!token) { location.replace("/login"); return; }
     try {
       if (!API || !WH) throw new Error("WeddingHub could not load its API client.");
-      if (!await API.currentUser()) { location.replace("/login"); return; }
+      if (!await API.currentUser()) { location.replace("/login"); return; } // a server error throws to the catch below
       const linked = await API.bootstrap(WH.getData());
       if (linked?.data) WH.saveData(linked.data);
       // No wedding on this account yet: show the setup form rather than an empty dashboard.

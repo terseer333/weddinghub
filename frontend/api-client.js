@@ -149,10 +149,17 @@
 
   // Resolves the stored session to its account, or null when it is missing, expired, or
   // rejected. A null result means the visitor must sign in again.
+  // Only a 401 means signed out; a slow or failing server is retried once, then reported.
   async function currentUser() {
     if (!sessionToken()) return null;
-    try { return await request("/api/auth/me", { headers: sessionHeader() }); }
-    catch (_) { return null; }
+    for (let attempt = 0; ; attempt++) {
+      try { return await request("/api/auth/me", { headers: sessionHeader() }); }
+      catch (error) {
+        if (error.status === 401) return null;
+        if (attempt >= 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1200));
+      }
+    }
   }
   function authHeader(token) {
     // A browser session is a valid fallback credential: the API accepts it for accounts that

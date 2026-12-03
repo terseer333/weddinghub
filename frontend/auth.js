@@ -78,7 +78,7 @@
 
     // A visitor who is already signed in goes straight to the workspace instead of the form.
     if (API && API.sessionToken()) {
-        API.currentUser().then(user => { if (user) window.location.replace("/dashboard"); });
+        API.currentUser().then(user => { if (user) window.location.replace("/dashboard"); }).catch(() => {});
     }
 
     form.addEventListener("submit", async (event) => {
