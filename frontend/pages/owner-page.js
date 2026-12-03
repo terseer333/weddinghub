@@ -152,7 +152,7 @@
   }
 
   async function cardPreview() {
-    root.innerHTML = `${intro("Invitations", "Preview your invitation", "See the guest-facing card with the design currently saved for your wedding.", '<a class="owner-button" href="/card-studio">← Back to Card Studio</a>')} ${stateMarkup()}<section id="page-main" class="owner-card" hidden><div class="owner-card-head"><div><h2>Guest preview</h2><p>The card uses the saved template and wedding details.</p></div><div class="owner-actions"><button class="owner-button" type="button" data-preview-size="desktop">Desktop</button><button class="owner-button" type="button" data-preview-size="mobile">Mobile</button></div></div><div class="preview-frame"><iframe id="guest-preview" title="Guest invitation card preview" src="about:blank"></iframe></div><div class="owner-form" style="margin-top:18px"><label class="owner-field wide">Guest link to copy or share<select id="preview-invitation" class="owner-control"></select></label><div class="owner-actions wide"><button class="owner-button primary" id="copy-invitation" type="button">Generate & copy guest link</button><button class="owner-button" id="share-invitation" type="button">Share link</button></div><p class="owner-hint wide">For security, invitation links are stored as one-way hashes. Generating a replacement link invalidates the previous link for that guest.</p></div></section>`;
+    root.innerHTML = `${intro("Invitations", "Preview your invitation", "See the guest-facing card with the design currently saved for your wedding.", '<a class="owner-button" href="/card-studio">← Back to Card Studio</a>')} ${stateMarkup()}<section id="page-main" class="owner-card" hidden><div class="owner-card-head"><div><h2>Guest preview</h2><p>The card uses the saved template and wedding details.</p></div></div><div class="preview-frame"><iframe id="guest-preview" title="Guest invitation card preview" src="about:blank"></iframe></div><div class="owner-form" style="margin-top:18px"><label class="owner-field wide">Guest link to copy or share<select id="preview-invitation" class="owner-control"></select></label><div class="owner-actions wide"><button class="owner-button primary" id="copy-invitation" type="button">Generate & copy guest link</button><button class="owner-button" id="share-invitation" type="button">Share link</button></div><p class="owner-hint wide">For security, invitation links are stored as one-way hashes. Generating a replacement link invalidates the previous link for that guest.</p></div></section>`;
     setState("loading");
     try {
       const data = await owner.loadWorkspace();
@@ -164,9 +164,10 @@
       document.getElementById("page-main").hidden = false;
       setState("ready");
       document.getElementById("guest-preview").src = "/event?preview=admin";
-      document.querySelectorAll("[data-preview-size]").forEach(button => button.addEventListener("click", () => {
-        const frame = document.querySelector(".preview-frame"); frame.classList.toggle("mobile", button.dataset.previewSize === "mobile");
-      }));
+      // The card lays itself out for the screen it is on; the frame just grows to fit it.
+      const frame = document.getElementById("guest-preview");
+      const fit = () => { try { frame.style.height = `${frame.contentDocument.documentElement.scrollHeight}px`; } catch (_) {} };
+      frame.addEventListener("load", () => { fit(); setTimeout(fit, 800); new ResizeObserver(fit).observe(frame.contentDocument.body); });
       async function guestURL() {
         if (!select.value) throw new Error("Choose a guest first.");
         const link = await owner.api.refreshOwnerInvitationLink(select.value);
