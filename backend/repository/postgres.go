@@ -41,12 +41,12 @@ func NewPostgresRepository(ctx context.Context, dsn string) (*PostgresRepository
 	if strings.TrimSpace(dsn) == "" {
 		return nil, errors.New("a PostgreSQL connection string is required")
 	}
-	db, err := sql.Open("postgres", dsn)
+	db, err := sql.Open("postgres", poolerSafeDSN(dsn))
 	if err != nil {
 		return nil, fmt.Errorf("open postgres: %w", err)
 	}
-	db.SetMaxOpenConns(10)
-	db.SetMaxIdleConns(10)
+	db.SetMaxOpenConns(5)
+	db.SetMaxIdleConns(5)
 	db.SetConnMaxLifetime(30 * time.Minute)
 	db.SetConnMaxIdleTime(time.Minute) // serverless instances sleep; drop idle connections before the database does
 	if err := db.PingContext(ctx); err != nil {
@@ -58,6 +58,22 @@ func NewPostgresRepository(ctx context.Context, dsn string) (*PostgresRepository
 		return nil, err
 	}
 	return &PostgresRepository{db: db}, nil
+}
+
+// poolerSafeDSN turns on lib/pq's binary_parameters mode, which sends each parameterized
+// query in one round trip. Without it a query takes two, and a transaction-mode pooler such as
+// Neon's can run the second half on another connection, returning wrong rows or errors.
+func poolerSafeDSN(dsn string) string {
+	if strings.Contains(dsn, "binary_parameters") {
+		return dsn
+	}
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		if strings.Contains(dsn, "?") {
+			return dsn + "&binary_parameters=yes"
+		}
+		return dsn + "?binary_parameters=yes"
+	}
+	return dsn + " binary_parameters=yes"
 }
 
 // Close releases the connection pool.
