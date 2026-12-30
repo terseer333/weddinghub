@@ -72,14 +72,41 @@ function coupleMark(bride, groom) {
   return `${initial(bride)} <i>&</i> ${initial(groom)}`;
 }
 
-// renderPortrait prefers one of the couple's own published photos; with none available it
-// falls back to a script monogram so a portrait frame never renders a broken image.
-function renderPortrait(id, name, photo) {
+// showPhoto puts one whole photo in host at its own shape. --ratio lets the stylesheet size it
+// without ever cropping. A photo that cannot be loaded is left out and onMissing is called.
+function showPhoto(host, url, alt, onMissing) {
+  host.querySelector(":scope > .whole-photo")?.remove();
+  if (!url) return onMissing();
+  const image = new Image();
+  image.className = "whole-photo";
+  image.alt = alt;
+  image.onload = () => { if (image.naturalHeight) host.style.setProperty("--ratio", image.naturalWidth / image.naturalHeight); };
+  image.onerror = () => { image.remove(); onMissing(); };
+  image.src = url;
+  host.prepend(image);
+}
+
+// renderPerson shows one of the couple with their portrait. Without one, their initial stands in.
+function renderPerson(id, name, photo) {
   const host = document.getElementById(id);
-  const monogram = () => { host.classList.remove("photo-frame"); host.innerHTML = `<span class="couple-monogram">${WH.escape(WH.initials(name)[0] || "•")}</span>`; };
-  if (!photo?.url) return monogram();
-  host.replaceChildren();
-  Photos.frame(host, photo.url, name, monogram);
+  host.querySelector("strong").textContent = name;
+  host.classList.remove("no-photo");
+  host.querySelector(".couple-initial")?.remove();
+  showPhoto(host, photo?.url, name, () => {
+    const initial = document.createElement("span");
+    initial.className = "couple-initial";
+    initial.setAttribute("aria-hidden", "true");
+    initial.textContent = WH.initials(name)[0] || "";
+    host.classList.add("no-photo");
+    host.prepend(initial);
+  });
+}
+
+// showLine fills one row of the details list and hides the row when there is nothing to say.
+function showLine(id, text) {
+  const value = document.getElementById(id);
+  value.textContent = text;
+  value.parentElement.hidden = !text;
 }
 
 // revealOnScroll fades sections in as they reach the viewport. Only sections that start
@@ -94,7 +121,7 @@ function revealOnScroll() {
       observer.unobserve(entry.target);
     });
   }, { rootMargin: "0px 0px -10% 0px" });
-  document.querySelectorAll("main > section, .guest-footer").forEach(section => {
+  document.querySelectorAll("main > section").forEach(section => {
     if (!section.hidden && section.getBoundingClientRect().top <= window.innerHeight * 0.92) return;
     section.setAttribute("data-reveal", "");
     observer.observe(section);
@@ -108,64 +135,75 @@ function renderGuestDashboard() {
   const heroImage = wedding.heroImage || galleryPhotos[0]?.url || "";
   const visibility = { story: WH.published(data.stories).length > 0, gallery: galleryPhotos.length > 0, events: WH.published(data.events).length > 0, announcements: WH.publicAnnouncements(data.announcements).length > 0 };
   Object.entries(visibility).forEach(([id, visible]) => { const section=document.getElementById(id); if(section)section.hidden=!visible; const link=document.querySelector(`.guest-links a[href="#${id}"]`); if(link)link.hidden=!visible; });
-  Photos.frame(document.getElementById("heroPhoto"), heroImage);
-  document.getElementById("guestHero").classList.toggle("has-photo", Boolean(heroImage));
-  Photos.frame(document.getElementById("detailImage"), galleryPhotos[2]?.url || galleryPhotos[0]?.url || heroImage);
+  const heroPhoto = document.getElementById("heroPhoto");
+  const showHero = visible => { heroPhoto.hidden = !visible; document.getElementById("home").classList.toggle("has-photo", visible); };
+  showHero(Boolean(heroImage));
+  showPhoto(heroPhoto, heroImage, `${wedding.brideName} and ${wedding.groomName}`, () => showHero(false));
+  const date = WH.formatDate(wedding.date);
+  const joined = (...parts) => parts.filter(Boolean).join(", ");
   document.getElementById("welcomeName").textContent = `Welcome, ${guest.name.split(" ")[0]}`;
   document.getElementById("heroBride").textContent = wedding.brideName;
   document.getElementById("heroGroom").textContent = wedding.groomName;
-  document.getElementById("guestDate").textContent = `${WH.formatDate(wedding.date)} · ${wedding.city}, ${wedding.state}`;
+  // The longest word sets the largest size at which the names still fit without breaking a word.
+  const longest = Math.max(...`${wedding.brideName} ${wedding.groomName}`.split(/[\s-]+/).map(word => word.length), 1);
+  document.querySelector(".hero-copy").style.setProperty("--longest", longest);
+  document.getElementById("guestDate").textContent = [date, joined(wedding.city, wedding.state)].filter(Boolean).join(" · ");
   document.getElementById("weddingMessage").textContent = wedding.message;
   document.getElementById("signature").textContent = `${wedding.brideName} & ${wedding.groomName}`;
-  document.getElementById("dressCode").textContent = wedding.dressCode;
-  document.getElementById("fullLocation").textContent = `${wedding.venue}, ${wedding.city}`;
+  showLine("fullDate", date);
+  showLine("fullLocation", joined(wedding.venue, wedding.city));
+  showLine("dressCode", wedding.dressCode);
   showReply();
-  document.getElementById("footerDate").textContent = `${WH.formatDate(wedding.date)} · ${wedding.city}`;
+  document.getElementById("footerDate").textContent = [date, wedding.city].filter(Boolean).join(" · ");
   document.getElementById("myInvitation").href = `/event?token=${guest.token}`;
+  if (visibility.events) Object.assign(document.getElementById("exploreLink"), { href: "#events", textContent: "See the events" });
   document.getElementById("guestLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
   document.getElementById("footerLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
-  document.getElementById("coupleGroomName").textContent = wedding.groomName;
-  document.getElementById("coupleBrideName").textContent = wedding.brideName;
-  const portraits = WH.published(data.photos);
-  const groomPhoto = portraits.find(photo => /^groom portrait$/i.test(photo.caption || ''));
-  const bridePhoto = portraits.find(photo => /^bride portrait$/i.test(photo.caption || ''));
-  renderPortrait("groomPortrait", wedding.groomName, groomPhoto);
-  renderPortrait("bridePortrait", wedding.brideName, bridePhoto);
+  const portrait = role => WH.published(data.photos).find(photo => (photo.caption || "").toLowerCase() === `${role} portrait`);
+  renderPerson("bridePerson", wedding.brideName, portrait("bride"));
+  renderPerson("groomPerson", wedding.groomName, portrait("groom"));
   const verse = document.getElementById("coupleVerse");
   verse.textContent = wedding.verse || "";
   verse.hidden = !wedding.verse;
 
   WH.countdown(wedding.date, value => {
-    document.getElementById("weddingCountdown").innerHTML = value.passed ? '<p class="countdown-today">Today we celebrate love</p>' :
+    document.getElementById("countdown").hidden = false;
+    if (value.passed) {
+      const today = new Date(wedding.date).toDateString() === new Date().toDateString();
+      document.getElementById("countdownTitle").textContent = today ? "Today is the day" : "Our wedding day";
+      document.getElementById("weddingCountdown").innerHTML = `<p class="countdown-date">${WH.escape(date)}</p>`;
+      return;
+    }
+    document.getElementById("weddingCountdown").innerHTML =
       [["Days", value.days], ["Hours", value.hours], ["Minutes", value.minutes], ["Seconds", value.seconds]]
         .map(([label, number]) => `<div><b>${String(number).padStart(2, "0")}</b><span>${label}</span></div>`).join("");
   });
 
-  document.getElementById("storyTimeline").innerHTML = WH.published(data.stories).sort((a,b) => a.order - b.order).map((story, index) => `
-    <article class="${index % 2 ? "right" : ""}"><div class="story-year">${WH.escape(story.year)}</div><span></span><div class="story-copy">
-    ${story.image ? `<img class="story-image" src="${WH.escape(story.image)}" alt="${WH.escape(story.title)}" style="width:100%;border-radius:14px;margin-bottom:14px;display:block">` : ''}<small>CHAPTER ${String(index + 1).padStart(2, "0")}</small><h3>${WH.escape(story.title)}</h3><p>${WH.escape(story.content)}</p></div></article>`).join("");
-  Photos.mount(document.getElementById("galleryStage"), galleryPhotos, { onDark: true });
-  document.getElementById("guestEventList").innerHTML = WH.published(data.events).map((event, index) => {
-    const date = new Date(`${event.date}T12:00`);
-    return `<article><div class="event-index">0${index + 1}</div><div class="event-date-block"><strong>${date.getDate()}</strong>
-      <span>${date.toLocaleString("en", {month:"short"}).toUpperCase()}<br>${date.getFullYear()}</span></div><div class="event-info">
-      <small>${WH.escape(event.time)}</small><h3>${WH.escape(event.name)}</h3><p>${WH.escape(event.venue)}<br>${WH.escape(event.address)}</p></div>
-      <a href="https://maps.google.com/?q=${encodeURIComponent(event.address)}" target="_blank">Map ↗</a></article>`;
+  document.getElementById("storyTimeline").innerHTML = WH.published(data.stories).sort((a,b) => a.order - b.order).map(story => `
+    <article>${story.image ? `<img src="${WH.escape(story.image)}" alt="">` : ""}<h3>${WH.escape(story.title)}</h3><p>${WH.escape(story.content)}</p></article>`).join("");
+  Photos.mount(document.getElementById("galleryStage"), galleryPhotos);
+  document.getElementById("guestEventList").innerHTML = WH.published(data.events).map(event => {
+    const day = new Date(`${event.date}T12:00`);
+    const place = joined(event.venue, event.address);
+    return `<article><div class="event-day"><strong>${day.getDate()}</strong><span>${day.toLocaleString("en", { month: "short" })}</span></div>
+      <div class="event-info"><h3>${WH.escape(event.name)}</h3><p>${WH.escape([event.time, place].filter(Boolean).join(" · "))}</p></div>
+      ${place ? `<a class="guest-button outline" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">Open map</a>` : ""}</article>`;
   }).join("");
-  const announcements = WH.publicAnnouncements(data.announcements);
-  document.getElementById("guestAnnouncements").innerHTML = announcements.length ? announcements.map(item => `
-    <article><small>${WH.formatDate(item.date)}</small><h3>${WH.escape(item.title)}</h3><p>${WH.escape(item.message)}</p></article>`).join("") : "<p>No announcements yet.</p>";
+  document.getElementById("guestAnnouncements").innerHTML = WH.publicAnnouncements(data.announcements).map(item => `
+    <article><h3>${WH.escape(item.title)}</h3><p>${WH.escape(item.message)}</p><small>${WH.formatDate(item.date)}</small></article>`).join("");
 
   revealOnScroll();
 }
 
-document.getElementById("guestMenu").onclick = () => document.querySelector(".guest-links").classList.toggle("open");
-document.querySelectorAll(".guest-links a").forEach(link => link.onclick = () => document.querySelector(".guest-links").classList.remove("open"));
+const guestLinks = document.getElementById("guestLinks"), guestMenu = document.getElementById("guestMenu");
+function openMenu(open) { guestLinks.classList.toggle("open", open); guestMenu.setAttribute("aria-expanded", String(open)); }
+guestMenu.onclick = () => openMenu(!guestLinks.classList.contains("open"));
+guestLinks.onclick = event => { if (event.target.closest("a")) openMenu(false); };
 function showReply() {
   const status = reply?.status || "attending";
   const label = { attending: `Attending · Party of ${guest.partySize}`, not_attending: "Not attending", maybe: "Not sure yet" }[status];
   document.getElementById("rsvpSummary").textContent = label;
-  document.getElementById("rsvpPill").textContent = { attending: "✓ Attending", not_attending: "Not attending", maybe: "Not sure yet" }[status];
+  document.getElementById("rsvpPill").textContent = { attending: "Attending", not_attending: "Not attending", maybe: "Not sure yet" }[status];
 }
 
 // Guests change their own reply here, without opening the invitation again.

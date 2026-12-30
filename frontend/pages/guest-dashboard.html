@@ -1,12 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our Wedding · WeddingHub</title><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-48.png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"><meta name="theme-color" content="#59273a"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="../weddinghub.css"><link rel="stylesheet" href="../photo-slideshow.css"><link rel="stylesheet" href="../guest.css"><link rel="stylesheet" href="../polish.css"><link rel="stylesheet" href="../theme.css"><script src="../theme.js"></script></head><body class="guest-body"><div id="accessGate" class="access-gate"></div><div id="guestExperience">
-<header class="guest-hero" id="guestHero"><nav class="guest-nav"><a class="guest-logo" href="#home" id="guestLogo">B <i>&</i> T</a><div class="guest-links"><a href="#home">Home</a><a href="#couple">The couple</a><a href="#story">Our story</a><a href="#gallery">Gallery</a><a href="#events">Events</a><a href="#details">Details</a></div><button class="guest-menu" id="guestMenu">☰</button><button class="rsvp-pill" id="rsvpPill">✓ Attending</button></nav><div class="hero-photo" id="heroPhoto"></div><div class="guest-overlay"></div><div class="guest-welcome" id="home"><p id="welcomeName">Welcome</p><span></span><h1><small>THE WEDDING OF</small><b id="heroBride"></b><i>&</i><b id="heroGroom"></b></h1><p class="guest-date" id="guestDate"></p><div class="guest-hero-actions"><a href="#events">Explore the celebration ↓</a><a id="myInvitation" href="/event">View my invitation ↗</a></div></div></header>
-<main><section class="couple-section" id="couple"><div class="guest-section-heading"><p>Two hearts, one story</p><h2>The groom <i>&amp; the bride</i></h2></div><div class="couple-grid"><article class="couple-card"><span class="couple-portrait" id="groomPortrait"></span><small class="couple-role">The groom</small><h3 id="coupleGroomName"></h3></article><span class="couple-amp">&amp;</span><article class="couple-card"><span class="couple-portrait" id="bridePortrait"></span><small class="couple-role">The bride</small><h3 id="coupleBrideName"></h3></article></div><p class="couple-verse" id="coupleVerse" hidden></p></section>
-<section class="countdown-section" id="countdown"><div class="guest-section-heading light"><p>Save the date</p><h2>Counting down to <i>forever</i></h2></div><div class="countdown-grid" id="weddingCountdown"></div></section>
-<section class="guest-intro"><p class="script-label">Dear family & friends</p><h2>We’re so happy<br>you’re here.</h2><p id="weddingMessage"></p><div class="signature" id="signature"></div></section>
-<section class="story-section" id="story"><div class="guest-section-heading"><p>Our love story</p><h2>Every love story is beautiful.<br><i>Ours is our favorite.</i></h2></div><div class="story-timeline" id="storyTimeline"></div></section>
-<section class="gallery-section" id="gallery"><div class="guest-section-heading light"><p>Captured moments</p><h2>A glimpse into<br><i>our forever.</i></h2></div><div class="guest-slideshow" id="galleryStage"></div></section>
-<section class="events-section" id="events"><div class="guest-section-heading"><p>Order of celebration</p><h2>Save the date,<br><i>share the joy.</i></h2></div><div class="guest-event-list" id="guestEventList"></div></section>
-<section class="details-section" id="details"><div class="detail-image" id="detailImage"></div><div class="detail-copy"><p class="script-label">Good to know</p><h2>Wedding<br><i>details.</i></h2><div class="info-line"><span>01</span><div><small>Dress code</small><strong id="dressCode"></strong></div></div><div class="info-line"><span>02</span><div><small>Location</small><strong id="fullLocation"></strong></div></div><div class="info-line"><span>03</span><div><small>Your RSVP</small><strong id="rsvpSummary"></strong></div></div><button class="outline-dark" id="changeRSVP">Update my RSVP</button></div></section>
-<section class="announcement-section" id="announcements"><div class="guest-section-heading"><p>From the couple</p><h2>Latest notes<br><i>& updates.</i></h2></div><div id="guestAnnouncements" class="announcement-grid"></div></section>
-<section class="wish-section"><p class="script-label">Guestbook</p><h2>Leave a little love.</h2><p>Share a wish, prayer or favorite memory with us.</p><form id="wishForm"><textarea id="wishMessage" required placeholder="Write your message..."></textarea><button>Send your wishes →</button></form></section></main>
-<footer class="guest-footer"><div class="guest-logo" id="footerLogo">B <i>&</i> T</div><p id="footerDate"></p><small>Made with love on WeddingHub</small></footer></div><script src="../app.js"></script><script src="../api-client.js"></script><script src="../photo-slideshow.js"></script><script src="../guest-dashboard.js"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our Wedding · WeddingHub</title><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-48.png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"><meta name="theme-color" content="#f6f1e8"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="../weddinghub.css"><link rel="stylesheet" href="../photo-slideshow.css"><link rel="stylesheet" href="../theme.css"><link rel="stylesheet" href="../guest-dashboard.css"><script src="../theme.js"></script></head><body class="guest-body">
+<div id="accessGate" class="access-gate"></div>
+<div id="guestExperience">
+  <nav class="guest-nav" aria-label="Wedding page">
+    <a class="guest-logo" href="#home" id="guestLogo"></a>
+    <div class="guest-links" id="guestLinks">
+      <a href="#couple">The couple</a><a href="#story">Our story</a><a href="#gallery">Photos</a><a href="#events">Events</a><a href="#details">Details</a>
+    </div>
+    <button class="rsvp-pill" id="rsvpPill" type="button">Attending</button>
+    <button class="guest-menu" id="guestMenu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="guestLinks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+  </nav>
+  <header class="guest-hero" id="home">
+    <div class="hero-copy">
+      <p class="hero-welcome" id="welcomeName">Welcome</p>
+      <h1><small>The wedding of</small><b id="heroBride"></b><i>&amp;</i><b id="heroGroom"></b></h1>
+      <p class="hero-date" id="guestDate"></p>
+      <div class="guest-actions"><a class="guest-button" id="myInvitation" href="/event">View my invitation</a><a class="guest-button outline" id="exploreLink" href="#details">Wedding details</a></div>
+    </div>
+    <div class="hero-photo" id="heroPhoto" hidden></div>
+  </header>
+  <main>
+    <section class="couple-section" id="couple">
+      <h2>Meet the couple</h2>
+      <div class="couple-row">
+        <figure class="couple-person" id="bridePerson"><figcaption><small>The bride</small><strong id="coupleBrideName"></strong></figcaption></figure>
+        <span class="couple-amp" aria-hidden="true">&amp;</span>
+        <figure class="couple-person" id="groomPerson"><figcaption><small>The groom</small><strong id="coupleGroomName"></strong></figcaption></figure>
+      </div>
+      <p class="couple-verse" id="coupleVerse" hidden></p>
+    </section>
+    <section class="countdown-section" id="countdown" hidden><h2 id="countdownTitle">Counting down to the day</h2><div class="countdown-grid" id="weddingCountdown"></div></section>
+    <section class="guest-intro" id="welcomeNote"><h2>We’re so happy you’re here</h2><p id="weddingMessage"></p><p class="signature" id="signature"></p></section>
+    <section class="story-section" id="story"><h2>Our story</h2><div class="story-list" id="storyTimeline"></div></section>
+    <section class="gallery-section" id="gallery"><h2>Our photos</h2><div class="guest-slideshow" id="galleryStage"></div></section>
+    <section class="events-section" id="events"><h2>The celebration</h2><div class="guest-event-list" id="guestEventList"></div></section>
+    <section class="details-section" id="details">
+      <h2>Wedding details</h2>
+      <dl class="detail-list"><div><dt>Date</dt><dd id="fullDate"></dd></div><div><dt>Location</dt><dd id="fullLocation"></dd></div><div><dt>Dress code</dt><dd id="dressCode"></dd></div><div><dt>Your RSVP</dt><dd id="rsvpSummary"></dd></div></dl>
+      <button class="guest-button" id="changeRSVP" type="button">Update my RSVP</button>
+    </section>
+    <section class="announcement-section" id="announcements"><h2>News from the couple</h2><div id="guestAnnouncements" class="announcement-list"></div></section>
+    <section class="wish-section"><h2>Leave a message</h2><p>Share a wish, a prayer or a favourite memory with the couple.</p><form id="wishForm"><textarea id="wishMessage" required aria-label="Your message" placeholder="Write your message"></textarea><button class="guest-button">Send my message</button></form></section>
+  </main>
+  <footer class="guest-footer"><div class="guest-logo" id="footerLogo"></div><p id="footerDate"></p><small>Made with love on WeddingHub</small></footer>
+</div>
+<script src="../app.js"></script><script src="../api-client.js"></script><script src="../photo-slideshow.js"></script><script src="../guest-dashboard.js"></script></body></html>

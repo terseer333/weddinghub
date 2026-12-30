@@ -139,5 +139,17 @@
     });
   }
 
+  // Pages are served at /name with <base href="/pages/">, so a plain "#section" link would leave
+  // the page. Such links scroll to their section here instead.
+  document.addEventListener("click", event => {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link || event.defaultPrevented || new URL(document.baseURI).pathname === location.pathname) return;
+    const target = document.getElementById(link.getAttribute("href").slice(1));
+    event.preventDefault();
+    if (!target) return;
+    target.scrollIntoView();
+    if (link.classList.contains("skip-link")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+  });
+
   window.WeddingHub = { getData, saveData, resetData, query, guestByToken, committeeMemberByToken, published, publicAnnouncements, committeeAnnouncements, escape, formatDate, toast, templates, countdown, initials, profileAvatar, profileById, resizeImage };
 })();

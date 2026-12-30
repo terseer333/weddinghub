@@ -183,19 +183,6 @@ html[data-theme="dark"] .auth-intro-copy p,
 html[data-theme="dark"] .auth-switch { color: var(--dk-muted); }
 html[data-theme="dark"] .auth-back { color: var(--dk-muted); }
 
-/* ---- Guest dashboard ---- */
-html[data-theme="dark"] .guest-body { background: var(--dk-bg); color: var(--dk-text); }
-html[data-theme="dark"] .guest-intro,
-html[data-theme="dark"] .story-section,
-html[data-theme="dark"] .events-section,
-html[data-theme="dark"] .details-section,
-html[data-theme="dark"] .announcement-section,
-html[data-theme="dark"] .wish-section { background: var(--dk-bg); color: var(--dk-text); }
-html[data-theme="dark"] .announcement-grid article { background: var(--dk-surface); border-color: var(--dk-line); }
-html[data-theme="dark"] .wish-section textarea { background: var(--dk-surface-2); color: var(--dk-text); border-color: var(--dk-line); }
-html[data-theme="dark"] .access-gate { background: var(--dk-bg); color: var(--dk-text); }
-html[data-theme="dark"] .guest-footer { background: var(--dk-surface); border-color: var(--dk-line); }
-
 /* ---- Invitation page (designed card itself keeps its template colours) ---- */
 html[data-theme="dark"] .invite-body { background: var(--dk-bg); }
 html[data-theme="dark"] .invite-intro,
