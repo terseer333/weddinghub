@@ -35,6 +35,10 @@ The administrator's email and password are changed in the hosting settings inste
 Copying a guest link or sending a reminder creates a new link and keeps the earlier ones
 working (migration 009). "Cancel old links" on the Guests page stops them.
 
+Every visitor sees the wedding date and event times as they are at the venue. Each wedding stores the
+venue's time zone (migration 010), which the couple can change on the Wedding information page. A wedding
+from before that takes the zone of the couple's browser the next time they open their pages.
+
 The response is assembled from the existing wedding aggregate: invitations, RSVP
 records, committee members and tasks, events, published announcements, photos, story
 sections, guest messages, wedding details, and the owner's profile. Date/time activity

@@ -277,7 +277,7 @@
     const w = wedding;
     const fields = [
       ["Bride & groom", `${w.brideName} & ${w.groomName}`],
-      ["Wedding date", WH.formatDate(w.date)],
+      ["Wedding date", WH.formatDate(w.date, undefined, WH.venueZone(w))],
       ["Venue", w.venue],
       ["Location", [w.address, w.city, w.state, w.country].filter(Boolean).join(", ") || "—"],
       ["Guest message", w.message],
@@ -290,6 +290,7 @@
   function renderEvents() {
     const events = WH.published(data.events);
     $("committeeEventList").innerHTML = events.length ? events.map((event, index) => `<article class="manage-card"><span class="calendar-tile"><b>${new Date(`${event.date}T12:00`).getDate()}</b>${new Date(`${event.date}T12:00`).toLocaleString("en", { month: "short" }).toUpperCase()}</span><div class="manage-copy"><h3>${WH.escape(event.name)}</h3><p>${WH.escape(event.time)} · ${WH.escape(event.venue)}</p><small>${WH.escape(event.address)}</small></div><span class="event-index-sm">0${index + 1}</span></article>`).join("") : "<div class='empty-state'><span>✦</span><h3>No events yet</h3><p>The admin will publish the schedule here.</p></div>";
+    WH.showVenueTimeNote($("committeeEventList"), wedding, events);
   }
 
   function renderTasks() {

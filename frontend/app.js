@@ -62,10 +62,12 @@
   function escape(value) { const el = document.createElement("div"); el.textContent = value ?? ""; return el.innerHTML; }
   // A blank wedding has no date yet, and Intl throws on an invalid one, so an empty or
   // unparseable value renders as nothing instead of crashing the page.
-  function formatDate(value, options = { day: "numeric", month: "long", year: "numeric" }) {
+  function formatDate(value, options = { day: "numeric", month: "long", year: "numeric" }, zone) {
     const date = new Date(value);
     if (!value || Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("en-GB", options).format(date);
+    // A plain day such as 2027-06-12 has no zone and must read the same everywhere.
+    const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : zone;
+    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(date);
   }
   // localDay is the calendar day of a moment where the visitor is, as YYYY-MM-DD. The server stores
   // times in UTC, so cutting the text short would give the wrong day around midnight.
@@ -73,6 +75,43 @@
     const date = new Date(value);
     if (!value || Number.isNaN(date.getTime())) return "";
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+  // Wedding and event times are shown as they are at the venue, whoever is looking. A wedding from
+  // before zones were recorded uses Lagos when it is in Nigeria, otherwise the visitor's own zone,
+  // until its couple opens their pages (see ownerTimeZone in api-client.js).
+  function browserZone() { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+  function venueZone(wedding) {
+    const zone = wedding?.time_zone || wedding?.timeZone;
+    if (zone) try { new Intl.DateTimeFormat("en", { timeZone: zone }); return zone; } catch (_) { /* unknown to this browser */ }
+    return /\bnigeria\b/i.test(wedding?.country || "") ? "Africa/Lagos" : browserZone();
+  }
+  // venueTime splits a moment into the day (YYYY-MM-DD) and time (HH:MM) on the clock at the venue.
+  function venueTime(value, zone) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return { day: "", time: "" };
+    const part = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(date).map(item => [item.type, item.value]));
+    return { day: `${part.year.padStart(4, "0")}-${part.month}-${part.day}`, time: `${part.hour}:${part.minute}` };
+  }
+  // venueMoment is the reverse: the moment, in UTC, when the venue's clock shows "YYYY-MM-DDTHH:MM".
+  function venueMoment(text, zone) {
+    const wanted = Date.parse(`${text}Z`);
+    const clock = at => { const { day, time } = venueTime(at, zone); return Date.parse(`${day}T${time}Z`); };
+    let at = wanted;
+    // The second pass settles times close to a clock change.
+    for (let i = 0; i < 2; i++) at += wanted - clock(at);
+    return new Date(at).toISOString();
+  }
+  // Tells a visitor whose own clock differs from the venue's which one the schedule uses.
+  function showVenueTimeNote(list, wedding, events) {
+    const zone = venueZone(wedding);
+    const differs = (events || []).some(event => event.date && venueTime(venueMoment(`${event.date}T${event.time || "00:00"}`, zone), browserZone()).time !== event.time);
+    let note = list.parentElement.querySelector(".venue-time-note");
+    if (!note && differs) {
+      note = document.createElement("p"); note.className = "venue-time-note"; note.textContent = "All times are local to the venue.";
+      list.before(note);
+    }
+    if (note) note.hidden = !differs;
   }
   function toast(message) {
     let el = document.querySelector(".toast");
@@ -158,5 +197,5 @@
     if (link.classList.contains("skip-link")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
   });
 
-  window.WeddingHub = { getData, saveData, resetData, query, guestByToken, committeeMemberByToken, published, publicAnnouncements, committeeAnnouncements, escape, formatDate, localDay, toast, templates, countdown, initials, profileAvatar, profileById, resizeImage };
+  window.WeddingHub = { getData, saveData, resetData, query, guestByToken, committeeMemberByToken, published, publicAnnouncements, committeeAnnouncements, escape, formatDate, localDay, browserZone, venueZone, venueTime, venueMoment, showVenueTimeNote, toast, templates, countdown, initials, profileAvatar, profileById, resizeImage };
 })();

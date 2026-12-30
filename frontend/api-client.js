@@ -198,7 +198,7 @@
     for (let attempt = 0; ; attempt++) {
       blank.wedding.slug = attempt ? `${base}-${Math.random().toString(36).slice(2, 7)}` : base;
       try {
-        const created = await request("/api/weddings", { method: "POST", headers: sessionHeader(), body: JSON.stringify(toAPI(blank)) });
+        const created = await request("/api/weddings", { method: "POST", headers: sessionHeader(), body: JSON.stringify({ ...toAPI(blank), time_zone: window.WeddingHub.browserZone() }) });
         return created.wedding;
       } catch (error) { if (error.status !== 409 || attempt >= 3) throw error; }
     }
@@ -250,7 +250,7 @@
       template_id: w.templateId, card_config: w.cardConfig || null, committee_roles: data.committeeRoles || [],
       admins: [], guests: [], invitations: [], rsvps: [], guest_messages: [],
       events: data.events.map(e => ({ id: apiID(e.id), name: e.name, description: e.description,
-        starts_at: new Date(`${e.date}T${e.time || "00:00"}:00`).toISOString(), venue: e.venue,
+        starts_at: window.WeddingHub.venueMoment(`${e.date}T${e.time || "00:00"}`, window.WeddingHub.venueZone(w)), venue: e.venue,
         address: e.address, status: e.status })),
       photos: data.photos.map((p, i) => ({ id: apiID(p.id), url: p.url, alt_text: p.caption,
         caption: p.caption, sort_order: i + 1, status: p.status })),
@@ -306,7 +306,7 @@
     if (source.profile) data.myProfile = normalizeProfile(source.profile);
     if (Array.isArray(source.profiles)) data.profiles = source.profiles.map(normalizeProfile);
     data.wedding = { ...data.wedding, id: w.id, slug: w.slug, brideName: w.partner_one,
-      groomName: w.partner_two, date: w.date, status: data.wedding.status,
+      groomName: w.partner_two, date: w.date, timeZone: w.time_zone || "", status: data.wedding.status,
       venue: w.venue || data.wedding.venue, address: w.address || data.wedding.address,
       city: w.city || data.wedding.city, state: w.state || data.wedding.state,
       country: w.country || data.wedding.country, message: w.message || data.wedding.message,
@@ -316,9 +316,10 @@
     if (w.committee_roles) {
       data.committeeRoles = w.committee_roles.map(r => ({ id: r.id, name: r.name, description: r.description || "" }));
     }
-    if (w.events) data.events = w.events.map(e => ({ id: e.id, name: e.name, description: e.description,
-      date: window.WeddingHub.localDay(e.starts_at), time: new Date(e.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}),
-      venue: e.venue, address: e.address, status: e.status }));
+    if (w.events) data.events = w.events.map(e => {
+      const { day, time } = window.WeddingHub.venueTime(e.starts_at, window.WeddingHub.venueZone(w));
+      return { id: e.id, name: e.name, description: e.description, date: day, time, venue: e.venue, address: e.address, status: e.status };
+    });
     if (w.photos) data.photos = w.photos.map(p => ({ id: p.id, url: p.url, caption: p.caption || p.alt_text, status: p.status }));
     if (w.story_sections) data.stories = w.story_sections.map((s, i) => ({ id: s.id, year: data.stories[i]?.year || "Our story",
       title: s.title, content: s.body, order: s.sort_order, status: s.status }));
@@ -424,7 +425,7 @@
       if (!data.wedding.slug || !data.wedding.brideName || !data.wedding.groomName) {
         return { data, weddingID: "" };
       }
-      const created = await request("/api/weddings", { method: "POST", headers: sessionHeader(), body: JSON.stringify(toAPI(data)) });
+      const created = await request("/api/weddings", { method: "POST", headers: sessionHeader(), body: JSON.stringify({ ...toAPI(data), time_zone: window.WeddingHub.browserZone() }) });
       storeAdminToken(created.admin_token);
       remote = created.wedding;
       createdNow = true;
@@ -482,14 +483,25 @@
     return mergeAPI(data, remote);
   }
   async function ownerWorkspace() {
-    return request("/api/owner/workspace", { headers: sessionHeader() });
+    const wedding = await request("/api/owner/workspace", { headers: sessionHeader() });
+    wedding.time_zone ||= await ownerTimeZone();
+    return wedding;
   }
+  // A wedding from before zones were recorded takes the zone of its owner's browser, because that is
+  // where its times were typed. The server records it once; from then on every visitor sees those times.
+  let recordingZone = null;
+  function ownerTimeZone() {
+    const zone = window.WeddingHub.browserZone();
+    return recordingZone ||= request("/api/owner/time-zone", { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ time_zone: zone }) })
+      .then(saved => saved.time_zone, error => { console.warn("The time zone could not be recorded:", error); return zone; });
+  }
+  // The server changes only the part named as edited: a list, the "design", or every detail when none is named.
   // Only the list being edited is sent; the server keeps the ones left out. Sending the rest would undo
   // what a helper changed since this page was opened. Photos are saved one at a time by the functions below.
   async function saveOwnerWorkspace(data, edited) {
     const lists = {};
     for (const key of ["events", "story_sections", "announcements"]) if (key !== edited) lists[key] = undefined;
-    return request("/api/owner/workspace", { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ ...data, ...lists, photos: undefined }) });
+    return request(`/api/owner/workspace${edited ? `?edited=${edited}` : ""}`, { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ ...data, ...lists, photos: undefined }) });
   }
   async function saveOwnerPhoto(photo) {
     return request("/api/owner/photos", { method: "POST", headers: sessionHeader(), body: JSON.stringify(photo) });
@@ -500,7 +512,11 @@
   async function deleteOwnerPhoto(id) {
     return request(`/api/owner/photos/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
   }
-  async function ownerDashboard() { return request("/api/dashboard", { headers: sessionHeader() }); }
+  async function ownerDashboard() {
+    const summary = await request("/api/dashboard", { headers: sessionHeader() });
+    summary.couple.timeZone ||= await ownerTimeZone();
+    return summary;
+  }
 
   // The signed-in person's own account.
   const accountRequest = (method, path = "", body) => request(`/api/account${path}`, { method, headers: sessionHeader(), body: body && JSON.stringify(body) });
@@ -708,7 +724,7 @@
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/members/${encodeURIComponent(memberID)}`, { method: "DELETE", headers: authHeader() });
   }
 
-  window.WeddingHubAPI = { baseURL, requireAPI, showFatalError, bootstrap, saveWedding, ownerWorkspace, saveOwnerWorkspace,
+  window.WeddingHubAPI = { baseURL, requireAPI, showFatalError, bootstrap, saveWedding, ownerWorkspace, ownerTimeZone, saveOwnerWorkspace,
     ownerDashboard, saveOwnerPhoto, setOwnerPhotoStatus, deleteOwnerPhoto, account, deleteClientWedding,
     isPlanner, selectedWedding, weddingHeader, selectWedding, closeWedding, rememberAccount, myWeddings, addClientWedding,
     createOwnerInvitation, updateOwnerInvitation, deleteOwnerInvitation, refreshOwnerInvitationLink, sendOwnerInvitation,

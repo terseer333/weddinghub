@@ -20,12 +20,14 @@
       error.textContent = message || "";
     }
   }
-  function localDateTime(value) {
-    if (!value) return "";
-    const date = new Date(value);
-    if (Number.isNaN(date.valueOf())) return "";
-    const pad = number => String(number).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  // Dates and times are typed and shown as they are at the venue.
+  function venueDateTime(value, wedding) {
+    const { day, time } = window.WeddingHub.venueTime(value, window.WeddingHub.venueZone(wedding));
+    return day && `${day}T${time}`;
+  }
+  function zoneOptions(selected) {
+    const zones = new Set([selected, ...(Intl.supportedValuesOf?.("timeZone") || [])]);
+    return [...zones].sort().map(zone => `<option value="${escape(zone)}"${zone === selected ? " selected" : ""}>${escape(zone.replaceAll("_", " "))}</option>`).join("");
   }
   function progress(data) {
     const steps = [
@@ -44,13 +46,14 @@
   }
 
   async function weddingInfo() {
-    root.innerHTML = `${intro("Your celebration", "Wedding information", "Add the details your guests need and save the changes to your wedding page.")} ${stateMarkup()}<div class="owner-grid" id="page-main" hidden><article class="owner-card" style="grid-column:span 8"><div class="owner-card-head"><div><h2>The details</h2><p>Fields marked required are used to identify your wedding.</p></div></div><form id="wedding-form" class="owner-form"><label class="owner-field">Bride’s name<input name="partner_one" maxlength="100" autocomplete="given-name" required></label><label class="owner-field">Groom’s name<input name="partner_two" maxlength="100" autocomplete="given-name" required></label><label class="owner-field">Wedding date and time<input name="date" type="datetime-local"></label><label class="owner-field">Venue name<input name="venue" maxlength="250"></label><label class="owner-field wide">Address<input name="address" maxlength="500" autocomplete="street-address"></label><label class="owner-field">City<input name="city" maxlength="120"></label><label class="owner-field">State or region<input name="state" maxlength="120"></label><label class="owner-field">Country<input name="country" maxlength="120"></label><label class="owner-field">Dress code<input name="dress_code" maxlength="500"></label><label class="owner-field wide">A message for your guests<textarea name="message" maxlength="10000" placeholder="A short welcome for the people celebrating with you"></textarea></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save wedding information</button><span class="owner-hint" id="save-note" aria-live="polite"></span></div></form></article><aside class="owner-card" id="setup-progress" style="grid-column:span 4"><span class="owner-eyebrow">Setup progress</span><h2><strong>0%</strong></h2><div class="owner-progress"><span style="width:0%"></span></div><ul id="setup-step-list" class="setup-step-list"></ul><p>Complete these details to help guests plan for your celebration.</p></aside></div>`;
+    root.innerHTML = `${intro("Your celebration", "Wedding information", "Add the details your guests need and save the changes to your wedding page.")} ${stateMarkup()}<div class="owner-grid" id="page-main" hidden><article class="owner-card" style="grid-column:span 8"><div class="owner-card-head"><div><h2>The details</h2><p>Fields marked required are used to identify your wedding.</p></div></div><form id="wedding-form" class="owner-form"><label class="owner-field">Bride’s name<input name="partner_one" maxlength="100" autocomplete="given-name" required></label><label class="owner-field">Groom’s name<input name="partner_two" maxlength="100" autocomplete="given-name" required></label><label class="owner-field">Wedding date and time<input name="date" type="datetime-local"></label><label class="owner-field">Time zone at the venue<select name="time_zone"></select></label><p class="owner-hint wide" style="margin:0">Guests everywhere see your dates and times as they are at the venue.</p><label class="owner-field wide">Venue name<input name="venue" maxlength="250"></label><label class="owner-field wide">Address<input name="address" maxlength="500" autocomplete="street-address"></label><label class="owner-field">City<input name="city" maxlength="120"></label><label class="owner-field">State or region<input name="state" maxlength="120"></label><label class="owner-field">Country<input name="country" maxlength="120"></label><label class="owner-field">Dress code<input name="dress_code" maxlength="500"></label><label class="owner-field wide">A message for your guests<textarea name="message" maxlength="10000" placeholder="A short welcome for the people celebrating with you"></textarea></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save wedding information</button><span class="owner-hint" id="save-note" aria-live="polite"></span></div></form></article><aside class="owner-card" id="setup-progress" style="grid-column:span 4"><span class="owner-eyebrow">Setup progress</span><h2><strong>0%</strong></h2><div class="owner-progress"><span style="width:0%"></span></div><ul id="setup-step-list" class="setup-step-list"></ul><p>Complete these details to help guests plan for your celebration.</p></aside></div>`;
     setState("loading");
     try {
       let data = await owner.loadWorkspace();
       const form = document.getElementById("wedding-form");
       for (const key of ["partner_one", "partner_two", "venue", "address", "city", "state", "country", "dress_code", "message"]) form.elements[key].value = data[key] || "";
-      form.elements.date.value = localDateTime(data.date);
+      form.elements.date.value = venueDateTime(data.date, data);
+      form.elements.time_zone.innerHTML = zoneOptions(window.WeddingHub.venueZone(data));
       document.getElementById("page-main").hidden = false;
       setState("ready");
       progress(data);
@@ -63,7 +66,8 @@
         data.partner_two = String(formData.get("partner_two") || "").trim();
         data.title = `${data.partner_one} & ${data.partner_two}`;
         const date = String(formData.get("date") || "");
-        data.date = date ? new Date(date).toISOString() : null;
+        data.time_zone = form.elements.time_zone.value;
+        data.date = date ? window.WeddingHub.venueMoment(date, data.time_zone) : null;
         for (const key of ["venue", "address", "city", "state", "country", "dress_code", "message"]) data[key] = String(formData.get(key) || "").trim();
         try {
           data = await owner.saveWorkspace(data);
@@ -118,7 +122,7 @@
         }).join("");
         document.getElementById("templates-empty").hidden = Boolean(document.getElementById("template-grid").children.length);
         const card = document.getElementById("card-mini-preview");
-        const wedding = { brideName: data.partner_one, groomName: data.partner_two, date: data.date, venue: data.venue, address: data.address, city: data.city, state: data.state, message: data.message, dressCode: data.dress_code, cardConfig: config };
+        const wedding = { brideName: data.partner_one, groomName: data.partner_two, date: data.date, timeZone: data.time_zone, country: data.country, venue: data.venue, address: data.address, city: data.city, state: data.state, message: data.message, dressCode: data.dress_code, cardConfig: config };
         card.innerHTML = window.WeddingInvitation
           ? window.WeddingInvitation.card({ wedding, events: [] }, selected?.id, "owner-card-preview", config)
           : `<div class="card-preview-fallback" style="background:${safeColor(config.colors?.background)};color:${safeColor(config.colors?.text)};border-color:${safeColor(config.colors?.accent)}"><strong>${escape(data.partner_one || "Partner one")} &amp; ${escape(data.partner_two || "Partner two")}</strong><span>${escape(selected?.name || "Wedding invitation")}</span></div>`;
@@ -146,7 +150,7 @@
         if (!selected) return owner.toast("Choose a template first.", "error");
         const button = form.querySelector("button[type=submit]"); button.disabled = true;
         config.template_id = selected.id; data.template_id = selected.id; data.card_config = config;
-        try { data = await owner.saveWorkspace(data); owner.toast("Invitation design saved."); }
+        try { data = await owner.saveWorkspace(data, "design"); owner.toast("Invitation design saved."); }
         catch (error) { owner.toast(error.message || "Could not save the invitation design.", "error"); }
         finally { button.disabled = false; }
       });
@@ -346,13 +350,13 @@
   }
 
   async function eventsPage() {
-    root.innerHTML = `${intro("Planning", "Events", "Build the schedule your guests will see. Only published events appear on the guest page.", '<button class="owner-button primary" id="add-event" type="button">Add event</button>')} ${stateMarkup()}<section id="page-main" class="owner-grid" hidden><article class="owner-card"><div class="owner-card-head"><div><h2>Your wedding schedule</h2><p>Keep dates, venue details, and visibility current.</p></div></div><div id="event-list" class="owner-list"></div><div id="event-empty" class="owner-empty" hidden><strong>No events yet</strong>Add your ceremony, reception, or another celebration.</div></article></section><dialog class="owner-dialog" id="event-dialog"><form id="event-form" method="dialog"><div class="owner-card-head"><div><span class="owner-eyebrow">Wedding schedule</span><h2 id="event-dialog-title">Add event</h2></div><button class="owner-button" type="button" id="close-event-dialog">Close</button></div><div class="owner-form"><label class="owner-field">Event name<input name="name" maxlength="160" required></label><label class="owner-field">Visibility<select name="status"><option value="draft">Draft</option><option value="published">Published</option></select></label><label class="owner-field">Date and time<input name="starts_at" type="datetime-local" required></label><label class="owner-field">End date and time<input name="ends_at" type="datetime-local"></label><label class="owner-field">Venue<input name="venue" maxlength="250"></label><label class="owner-field">Address<input name="address" maxlength="500"></label><label class="owner-field wide">Description<textarea name="description" maxlength="4000"></textarea></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save event</button></div></div></form></dialog>`;
+    root.innerHTML = `${intro("Planning", "Events", "Build the schedule your guests will see. Only published events appear on the guest page.", '<button class="owner-button primary" id="add-event" type="button">Add event</button>')} ${stateMarkup()}<section id="page-main" class="owner-grid" hidden><article class="owner-card"><div class="owner-card-head"><div><h2>Your wedding schedule</h2><p>Enter times as they are at the venue. Guests everywhere see the same times.</p></div></div><div id="event-list" class="owner-list"></div><div id="event-empty" class="owner-empty" hidden><strong>No events yet</strong>Add your ceremony, reception, or another celebration.</div></article></section><dialog class="owner-dialog" id="event-dialog"><form id="event-form" method="dialog"><div class="owner-card-head"><div><span class="owner-eyebrow">Wedding schedule</span><h2 id="event-dialog-title">Add event</h2></div><button class="owner-button" type="button" id="close-event-dialog">Close</button></div><div class="owner-form"><label class="owner-field">Event name<input name="name" maxlength="160" required></label><label class="owner-field">Visibility<select name="status"><option value="draft">Draft</option><option value="published">Published</option></select></label><label class="owner-field">Date and time<input name="starts_at" type="datetime-local" required></label><label class="owner-field">End date and time<input name="ends_at" type="datetime-local"></label><label class="owner-field">Venue<input name="venue" maxlength="250"></label><label class="owner-field">Address<input name="address" maxlength="500"></label><label class="owner-field wide">Description<textarea name="description" maxlength="4000"></textarea></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save event</button></div></div></form></dialog>`;
     setState("loading");
     let data;
     let editing = "";
     function render() {
       const events = data.events || [];
-      document.getElementById("event-list").innerHTML = events.map(event => `<article class="owner-row" data-searchable><div class="owner-row-main"><strong>${escape(event.name)}</strong><p>${escape(new Date(event.starts_at).toLocaleString())} · ${escape(event.venue || "Venue to be confirmed")}</p><small>${escape(event.description || event.address || "")}</small></div><span class="owner-badge ${escape(event.status)}">${escape(event.status)}</span><div class="owner-row-actions"><button type="button" data-edit-event="${escape(event.id)}">Edit</button><button type="button" data-toggle-event="${escape(event.id)}">${event.status === "published" ? "Unpublish" : "Publish"}</button><button type="button" data-delete-event="${escape(event.id)}">Delete</button></div></article>`).join("");
+      document.getElementById("event-list").innerHTML = events.map(event => `<article class="owner-row" data-searchable><div class="owner-row-main"><strong>${escape(event.name)}</strong><p>${escape(new Date(event.starts_at).toLocaleString(undefined, { timeZone: window.WeddingHub.venueZone(data) }))} · ${escape(event.venue || "Venue to be confirmed")}</p><small>${escape(event.description || event.address || "")}</small></div><span class="owner-badge ${escape(event.status)}">${escape(event.status)}</span><div class="owner-row-actions"><button type="button" data-edit-event="${escape(event.id)}">Edit</button><button type="button" data-toggle-event="${escape(event.id)}">${event.status === "published" ? "Unpublish" : "Publish"}</button><button type="button" data-delete-event="${escape(event.id)}">Delete</button></div></article>`).join("");
       document.getElementById("event-empty").hidden = events.length > 0;
       document.getElementById("event-list").hidden = events.length === 0;
     }
@@ -368,9 +372,10 @@
         event.preventDefault();
         const submit = form.querySelector("button[type=submit]"); submit.disabled = true;
         try {
+          const moment = text => window.WeddingHub.venueMoment(text, window.WeddingHub.venueZone(data));
           const starts = form.elements.starts_at.value;
           const ends = form.elements.ends_at.value;
-          const item = { id: editing, name: form.elements.name.value.trim(), description: form.elements.description.value.trim(), starts_at: new Date(starts).toISOString(), ends_at: ends ? new Date(ends).toISOString() : null, venue: form.elements.venue.value.trim(), address: form.elements.address.value.trim(), status: form.elements.status.value };
+          const item = { id: editing, name: form.elements.name.value.trim(), description: form.elements.description.value.trim(), starts_at: moment(starts), ends_at: ends ? moment(ends) : null, venue: form.elements.venue.value.trim(), address: form.elements.address.value.trim(), status: form.elements.status.value };
           if (editing) data.events = data.events.map(existing => existing.id === editing ? item : existing); else data.events = [...(data.events || []), item];
           data = await owner.saveWorkspace(data, "events"); render(); dialog.close(); owner.toast("Event saved.");
         } catch (error) { owner.toast(error.message || "Could not save this event.", "error"); }
@@ -385,8 +390,8 @@
             editing = edit.dataset.editEvent;
             const item = data.events.find(candidate => candidate.id === editing); if (!item) return;
             for (const key of ["name", "description", "venue", "address", "status"]) form.elements[key].value = item[key] || "";
-            form.elements.starts_at.value = localDateTime(item.starts_at);
-            form.elements.ends_at.value = localDateTime(item.ends_at);
+            form.elements.starts_at.value = venueDateTime(item.starts_at, data);
+            form.elements.ends_at.value = venueDateTime(item.ends_at, data);
             document.getElementById("event-dialog-title").textContent = "Edit event";
             dialog.showModal();
           } else if (toggle) {

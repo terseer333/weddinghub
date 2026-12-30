@@ -170,3 +170,5 @@ html[data-theme="dark"] .reply-dialog [role="alert"] { color: #e7a49b; }
   .detail-list div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 16px 0; }
 }
 @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity: 1; transform: none; transition: none; } }
+
+.venue-time-note { max-width: 760px; margin: 24px auto 0; color: var(--soft); font-size: 14px; }

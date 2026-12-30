@@ -192,7 +192,7 @@ func mapError(err error) error {
 }
 
 const weddingColumns = `id, slug, title, partner_one, partner_two, date, status, venue, address, city, state,
-	country, message, verse, dress_code, hero_image, template_id, card_config, admin_token_hash, created_at, updated_at`
+	country, message, verse, dress_code, hero_image, template_id, card_config, admin_token_hash, created_at, updated_at, time_zone`
 
 // scanWedding reads one weddings row plus its nullable columns.
 func scanWedding(row interface{ Scan(...any) error }) (models.Wedding, error) {
@@ -203,7 +203,7 @@ func scanWedding(row interface{ Scan(...any) error }) (models.Wedding, error) {
 	)
 	if err := row.Scan(&w.ID, &w.Slug, &w.Title, &w.PartnerOne, &w.PartnerTwo, &date, &w.Status, &w.Venue, &w.Address,
 		&w.City, &w.State, &w.Country, &w.Message, &w.Verse, &w.DressCode, &w.HeroImage, &w.TemplateID,
-		&cardConfig, &w.AdminTokenHash, &w.CreatedAt, &w.UpdatedAt); err != nil {
+		&cardConfig, &w.AdminTokenHash, &w.CreatedAt, &w.UpdatedAt, &w.TimeZone); err != nil {
 		return models.Wedding{}, mapError(err)
 	}
 	w.Date = date
@@ -547,11 +547,11 @@ func (r *PostgresRepository) CreateWedding(w models.Wedding) (models.Wedding, er
 	defer cancel()
 	err := r.withTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO weddings (id, slug, title, partner_one, partner_two, date, status, venue,
-			address, city, state, country, message, verse, dress_code, hero_image, template_id, card_config, admin_token_hash, created_at, updated_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21)`,
+			address, city, state, country, message, verse, dress_code, hero_image, template_id, card_config, admin_token_hash, created_at, updated_at, time_zone)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21,$22)`,
 			w.ID, w.Slug, w.Title, w.PartnerOne, w.PartnerTwo, w.Date, w.Status, w.Venue, w.Address, w.City, w.State, w.Country,
 			w.Message, w.Verse, w.DressCode, w.HeroImage, w.TemplateID, cardConfigValue(w.CardConfig), w.AdminTokenHash,
-			w.CreatedAt, w.UpdatedAt); err != nil {
+			w.CreatedAt, w.UpdatedAt, w.TimeZone); err != nil {
 			return mapError(err)
 		}
 		return insertAllChildren(ctx, tx, w)
@@ -623,9 +623,10 @@ func (r *PostgresRepository) UpdateWedding(w models.Wedding) (models.Wedding, er
 		w.CreatedAt = currentCreated
 		if _, err := tx.ExecContext(ctx, `UPDATE weddings SET slug=$2, title=$3, partner_one=$4, partner_two=$5, date=$6, status=$7,
 			venue=$8, address=$9, city=$10, state=$11, country=$12, message=$13, verse=$14, dress_code=$15, hero_image=$16,
-			template_id=$17, card_config=$18::jsonb, updated_at=$19 WHERE id=$1`,
+			template_id=$17, card_config=$18::jsonb, updated_at=$19,
+			time_zone=CASE WHEN $20::text = '' THEN time_zone ELSE $20::text END WHERE id=$1`,
 			w.ID, w.Slug, w.Title, w.PartnerOne, w.PartnerTwo, w.Date, w.Status, w.Venue, w.Address, w.City, w.State, w.Country,
-			w.Message, w.Verse, w.DressCode, w.HeroImage, w.TemplateID, cardConfigValue(w.CardConfig), w.UpdatedAt); err != nil {
+			w.Message, w.Verse, w.DressCode, w.HeroImage, w.TemplateID, cardConfigValue(w.CardConfig), w.UpdatedAt, w.TimeZone); err != nil {
 			return mapError(err)
 		}
 		// The admin roster is set when the wedding is created and is not replaced by content
@@ -636,6 +637,17 @@ func (r *PostgresRepository) UpdateWedding(w models.Wedding) (models.Wedding, er
 		return models.Wedding{}, err
 	}
 	return loadWedding(ctx, r.db, w.ID)
+}
+
+func (r *PostgresRepository) RecordTimeZone(weddingID, zone string) (string, error) {
+	ctx, cancel := r.ctx()
+	defer cancel()
+	if _, err := r.db.ExecContext(ctx, `UPDATE weddings SET time_zone = $2 WHERE id = $1 AND time_zone = ''`, weddingID, zone); err != nil {
+		return "", mapError(err)
+	}
+	var current string
+	err := r.db.QueryRowContext(ctx, `SELECT time_zone FROM weddings WHERE id = $1`, weddingID).Scan(&current)
+	return current, mapError(err)
 }
 
 func (r *PostgresRepository) DeleteWedding(id string) error {

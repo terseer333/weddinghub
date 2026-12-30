@@ -71,15 +71,16 @@
     return { template, config };
   }
 
-  function parseWeddingDate(value) {
+  function parseWeddingDate(wedding) {
+    const value = wedding.date;
     if (!value) return null;
-    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? `${value}T00:00:00` : value;
-    const d = new Date(iso);
+    const d = new Date(value);
     if (isNaN(d.getTime())) return null;
+    const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? "UTC" : window.WeddingHub.venueZone(wedding);
     return {
-      dayName: d.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase(),
-      dayNum: String(d.getDate()),
-      monthYear: `${d.toLocaleDateString("en-US", { month: "long" }).toUpperCase()} ${d.getFullYear()}`
+      dayName: d.toLocaleDateString("en-US", { weekday: "long", timeZone }).toUpperCase(),
+      dayNum: d.toLocaleDateString("en-US", { day: "numeric", timeZone }),
+      monthYear: d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone }).toUpperCase()
     };
   }
 
@@ -104,7 +105,7 @@
     // back to the venue of the wedding's "reception" event. Never rendered when empty.
     const receptionVenue = wedding.receptionVenue || ((data.events || []).find(event => /reception/i.test(event.name || "")) || {}).venue || "";
 
-    const dateData = parseWeddingDate(wedding.date);
+    const dateData = parseWeddingDate(wedding);
     const timeString = wedding.ceremonyTime ? `AT ${WH.escape(wedding.ceremonyTime)}` : "";
 
     const fontCouple = resolveFont(config.fonts?.couple, "cursive");
@@ -317,7 +318,7 @@
     const groom = wedding.groomName || wedding.partner_two || "";
     let nameOne = bride, nameTwo = groom;
     if (!nameOne && nameTwo) { nameOne = nameTwo; nameTwo = ""; }
-    const dateData = parseWeddingDate(wedding.date);
+    const dateData = parseWeddingDate(wedding);
     const ceremonyTime = wedding.ceremonyTime || "";
 
     // Kicker

@@ -165,7 +165,7 @@
         showNotifications(summary);
         const names = summary.couple?.names || "Your wedding";
         app.querySelector("#couple-names").textContent = names;
-        app.querySelector("#couple-date").textContent = summary.couple?.at ? new Date(summary.couple.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date to be set";
+        app.querySelector("#couple-date").textContent = summary.couple?.at ? new Date(summary.couple.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: window.WeddingHub.venueZone({ timeZone: summary.couple.timeZone || await api.ownerTimeZone() }) }) : "Date to be set";
         app.querySelector("#couple-monogram").textContent = names.split(/\s+/).filter(word => word !== "&").map(part => part[0]).join("").slice(0, 2).toUpperCase();
         const badge = app.querySelector("#unread-badge");
         if (summary.unreadMessages > 0 && badge) { badge.hidden = false; badge.textContent = summary.unreadMessages > 99 ? "99+" : summary.unreadMessages; }

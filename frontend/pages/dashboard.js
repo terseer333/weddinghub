@@ -24,7 +24,8 @@
 
   function render(data) {
     const names = data.couple?.names || "Your wedding";
-    const weddingDay = WH.localDay(data.couple?.at);
+    const zone = WH.venueZone(data.couple);
+    const weddingDay = WH.venueTime(data.couple?.at, zone).day;
     const user = data.user?.name || "Wedding owner";
     $("couple-names").textContent = names;
     $("couple-date").textContent = shortDate(weddingDay);
@@ -86,7 +87,7 @@
     $("empty-guests").hidden = total > 0;
 
     $("activity-list").innerHTML = (data.activity || []).length ? data.activity.map(item => `<article class="activity-row"><span class="avatar ${esc(item.color)}">${esc(item.initials)}</span><p><strong>${esc(item.name)}</strong><span>${esc(item.text)}</span></p><time>${esc(item.time)}</time></article>`).join("") : '<p class="empty-inline">Guest responses and messages will appear here.</p>';
-    $("events-list").innerHTML = (data.events || []).length ? data.events.map(item => { const at = new Date(item.startsAt); return `<article class="event"><span class="event-date"><strong>${at.getDate()}</strong><span>${esc(at.toLocaleString("en", { month: "short" }).toUpperCase())}</span></span><div><strong>${esc(item.title)}</strong><p>${esc([at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), item.place].filter(Boolean).join(" · "))}</p></div></article>`; }).join("") : '<p class="empty-inline">Add a published event to build your schedule.</p>';
+    $("events-list").innerHTML = (data.events || []).length ? data.events.map(item => { const at = new Date(item.startsAt); return `<article class="event"><span class="event-date"><strong>${at.toLocaleString("en", { day: "numeric", timeZone: zone })}</strong><span>${esc(at.toLocaleString("en", { month: "short", timeZone: zone }).toUpperCase())}</span></span><div><strong>${esc(item.title)}</strong><p>${esc([at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: zone }), item.place].filter(Boolean).join(" · "))}</p></div></article>`; }).join("") : '<p class="empty-inline">Add a published event to build your schedule.</p>';
     const committee = data.committee || SAMPLE_DATA.committee;
     $("member-stack").innerHTML = (committee.members || []).slice(0, 5).map(member => `<span class="avatar ${esc(member.color)}">${esc(member.initials)}</span>`).join("");
     const memberCount = committee.count || 0;

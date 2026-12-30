@@ -113,6 +113,7 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 	mux.HandleFunc("GET /api/dashboard", a.dashboard)
 	mux.HandleFunc("GET /api/owner/workspace", a.ownerWorkspace)
 	mux.HandleFunc("PUT /api/owner/workspace", a.updateOwnerWorkspace)
+	mux.HandleFunc("PUT /api/owner/time-zone", a.recordOwnerTimeZone)
 	mux.HandleFunc("POST /api/owner/invitations", a.createOwnerInvitation)
 	mux.HandleFunc("PUT /api/owner/invitations/{invitationID}", a.updateOwnerInvitation)
 	mux.HandleFunc("DELETE /api/owner/invitations/{invitationID}", a.deleteOwnerInvitation)
@@ -223,6 +224,10 @@ func (a *API) createWedding(w http.ResponseWriter, r *http.Request) {
 	if user, ok := a.sessionUser(bearerToken(r)); ok {
 		wedding.Admins = append(wedding.Admins, models.Admin{UserID: user.ID, Role: models.RoleOwner})
 	}
+	// A browser may name a zone this server does not know. That must not stop a wedding being made.
+	if _, err := loadTimeZone(wedding.TimeZone); err != nil {
+		wedding.TimeZone = ""
+	}
 	if err := prepareWedding(&wedding); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -248,6 +253,7 @@ type weddingSummary struct {
 	PartnerOne string                   `json:"partner_one"`
 	PartnerTwo string                   `json:"partner_two"`
 	Date       *time.Time               `json:"date,omitempty"`
+	TimeZone   string                   `json:"time_zone,omitempty"`
 	Status     models.PublicationStatus `json:"status"`
 	// Progress lets a planner compare client weddings without opening each one.
 	Guests         int `json:"guests"`
@@ -272,7 +278,7 @@ func (a *API) myWeddings(w http.ResponseWriter, r *http.Request) {
 		progress := buildDashboard(user, wedding, a.now())
 		out = append(out, weddingSummary{
 			ID: wedding.ID, Slug: wedding.Slug, Title: wedding.Title,
-			PartnerOne: wedding.PartnerOne, PartnerTwo: wedding.PartnerTwo, Date: wedding.Date, Status: wedding.Status,
+			PartnerOne: wedding.PartnerOne, PartnerTwo: wedding.PartnerTwo, Date: wedding.Date, TimeZone: wedding.TimeZone, Status: wedding.Status,
 			Guests: progress.Guests.Total, Attending: progress.Guests.Attending, Pending: progress.Guests.Pending,
 			TasksDone: progress.Committee.TasksDone, TasksTotal: progress.Committee.TasksTotal,
 			SetupPercent: progress.Setup.Percent, UnreadMessages: progress.UnreadMessages,
@@ -644,6 +650,7 @@ type publicWedding struct {
 	PartnerOne    string                `json:"partner_one"`
 	PartnerTwo    string                `json:"partner_two"`
 	Date          *time.Time            `json:"date,omitempty"`
+	TimeZone      string                `json:"time_zone,omitempty"`
 	Venue         string                `json:"venue,omitempty"`
 	Address       string                `json:"address,omitempty"`
 	City          string                `json:"city,omitempty"`
@@ -1554,7 +1561,7 @@ func validToken(token string) bool {
 
 func publishedWedding(w models.Wedding) publicWedding {
 	view := publicWedding{
-		ID: w.ID, Slug: w.Slug, Title: w.Title, PartnerOne: w.PartnerOne, PartnerTwo: w.PartnerTwo, Date: w.Date,
+		ID: w.ID, Slug: w.Slug, Title: w.Title, PartnerOne: w.PartnerOne, PartnerTwo: w.PartnerTwo, Date: w.Date, TimeZone: w.TimeZone,
 		Venue: w.Venue, Address: w.Address, City: w.City, State: w.State, Country: w.Country,
 		Message: w.Message, Verse: w.Verse, DressCode: w.DressCode, HeroImage: w.HeroImage, TemplateID: w.TemplateID,
 		CardConfig: w.CardConfig,
@@ -1592,6 +1599,11 @@ func prepareWedding(w *models.Wedding) error {
 		!ownerTextLength(w.State, 120) || !ownerTextLength(w.Country, 120) || !ownerTextLength(w.DressCode, 500) ||
 		!ownerTextLength(w.Message, 10000) || !ownerTextLength(w.Verse, 5000) {
 		return errors.New("wedding information contains a field that is too long")
+	}
+	if w.TimeZone != "" {
+		if _, err := loadTimeZone(w.TimeZone); err != nil {
+			return err
+		}
 	}
 	if !safeOwnerImageURL(w.HeroImage) {
 		return errors.New("hero image must use an http, https, or local image URL")

@@ -22,6 +22,8 @@ type Repository interface {
 	ListWeddings() []models.Wedding
 	GetWedding(id string) (models.Wedding, error)
 	UpdateWedding(models.Wedding) (models.Wedding, error)
+	// RecordTimeZone sets the wedding's time zone if it has none and returns the one in force.
+	RecordTimeZone(weddingID, zone string) (string, error)
 	DeleteWedding(id string) error
 	// WeddingByAdminHash resolves the wedding an admin capability token administers.
 	WeddingByAdminHash(hash string) (models.Wedding, error)

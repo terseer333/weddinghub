@@ -329,12 +329,14 @@ type FontItem struct {
 
 // Wedding is the consistency boundary for its administrators, guests, committee, content, and responses.
 type Wedding struct {
-	ID         string            `json:"id"`
-	Slug       string            `json:"slug"`
-	Title      string            `json:"title"`
-	PartnerOne string            `json:"partner_one"`
-	PartnerTwo string            `json:"partner_two"`
-	Date       *time.Time        `json:"date,omitempty"`
+	ID         string     `json:"id"`
+	Slug       string     `json:"slug"`
+	Title      string     `json:"title"`
+	PartnerOne string     `json:"partner_one"`
+	PartnerTwo string     `json:"partner_two"`
+	Date       *time.Time `json:"date,omitempty"`
+	// TimeZone is the zone at the venue, in which every visitor sees the date and event times.
+	TimeZone   string            `json:"time_zone,omitempty"`
 	Status     PublicationStatus `json:"status"`
 	Venue      string            `json:"venue,omitempty"`
 	Address    string            `json:"address,omitempty"`

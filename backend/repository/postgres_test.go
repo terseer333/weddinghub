@@ -118,6 +118,24 @@ func TestPostgresWeddingLifecycle(t *testing.T) {
 		t.Fatalf("update did not preserve the existing card config: %+v", updated.CardConfig)
 	}
 
+	// The venue's time zone is recorded once, and an update without one keeps it.
+	for _, zone := range []string{"Africa/Lagos", "Asia/Tokyo"} {
+		if got, err := repo.RecordTimeZone("w1", zone); err != nil || got != "Africa/Lagos" {
+			t.Fatalf("RecordTimeZone(%s) = %q, %v", zone, got, err)
+		}
+	}
+	if _, err := repo.RecordTimeZone("missing", "Africa/Lagos"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("RecordTimeZone on a missing wedding = %v, want ErrNotFound", err)
+	}
+	update.TimeZone = ""
+	if got, err := repo.UpdateWedding(update); err != nil || got.TimeZone != "Africa/Lagos" {
+		t.Fatalf("UpdateWedding without a zone gave %q, %v", got.TimeZone, err)
+	}
+	update.TimeZone = "Europe/London"
+	if got, err := repo.UpdateWedding(update); err != nil || got.TimeZone != "Europe/London" {
+		t.Fatalf("UpdateWedding did not change the zone: %q, %v", got.TimeZone, err)
+	}
+
 	if list := repo.ListWeddings(); len(list) != 1 {
 		t.Fatalf("ListWeddings returned %d weddings, want 1", len(list))
 	}

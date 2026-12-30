@@ -18,6 +18,8 @@ type dashboardResponse struct {
 	Couple struct {
 		Names string     `json:"names"`
 		At    *time.Time `json:"at"`
+		// TimeZone is the zone at the venue; the date and event times are shown in it.
+		TimeZone string `json:"timeZone"`
 	} `json:"couple"`
 	UnreadMessages int `json:"unreadMessages"`
 	Guests         struct {
@@ -68,7 +70,7 @@ type dashboardActivity struct {
 	Color    string `json:"color"`
 }
 
-// StartsAt is sent as a moment so that the browser can show it in the visitor's own time zone.
+// StartsAt is sent as a moment and shown in the venue's time zone.
 type dashboardEvent struct {
 	Title    string    `json:"title"`
 	StartsAt time.Time `json:"startsAt"`
@@ -110,6 +112,7 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 	if wedding.Date != nil {
 		result.Couple.At = wedding.Date
 	}
+	result.Couple.TimeZone = wedding.TimeZone
 	result.Activity = make([]dashboardActivity, 0)
 	result.Events = make([]dashboardEvent, 0)
 	result.Announcements = make([]dashboardAnnouncement, 0)

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -107,6 +108,14 @@ func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "these details belong to a different wedding; reload the page and try again")
 		return
 	}
+	if edited := r.URL.Query().Get("edited"); edited != "" {
+		merged, err := mergeEdited(edited, input, current)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		input = merged
+	}
 	input.ID = current.ID
 	input.Slug = current.Slug
 	input.AdminTokenHash = current.AdminTokenHash
@@ -122,6 +131,14 @@ func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
 	input.GuestMessages = current.GuestMessages
 	if input.Events == nil {
 		input.Events = current.Events
+		if input.TimeZone != "" && current.TimeZone != "" && input.TimeZone != current.TimeZone {
+			moved, err := moveEvents(current.Events, current.TimeZone, input.TimeZone)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			input.Events = moved
+		}
 	}
 	if input.Photos == nil {
 		input.Photos = current.Photos
@@ -155,6 +172,31 @@ func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
+}
+
+// mergeEdited changes one part of the current wedding, so a page opened earlier cannot undo details
+// saved somewhere else since.
+func mergeEdited(edited string, input, current models.Wedding) (models.Wedding, error) {
+	merged := current
+	switch edited {
+	case "design":
+		merged.TemplateID, merged.CardConfig = input.TemplateID, input.CardConfig
+	case "story_sections":
+		merged.StorySections = input.StorySections
+	case "announcements":
+		merged.Announcements = input.Announcements
+	case "events":
+		merged.Events = input.Events
+		// The page may have been opened before the time zone was corrected.
+		if input.TimeZone != "" && current.TimeZone != "" && input.TimeZone != current.TimeZone {
+			moved, err := moveEvents(input.Events, input.TimeZone, current.TimeZone)
+			merged.Events = moved
+			return merged, err
+		}
+	default:
+		return merged, errors.New("edited must be design, events, story_sections, or announcements")
+	}
+	return merged, nil
 }
 
 // dateAnnouncements records when each announcement was written and when it was published.

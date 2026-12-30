@@ -256,3 +256,4 @@ html, body { max-width: 100%; }
 
 /* Keep Send clear of the floating theme button. */
 .committee-chat-composer { padding-right: 3.4rem; }
+.venue-time-note { margin: 0 0 1rem; color: var(--muted); font-size: var(--text-base); }

@@ -97,6 +97,9 @@ func (r *MemoryRepository) UpdateWedding(w models.Wedding) (models.Wedding, erro
 	w.CommitteeChat = current.CommitteeChat
 	w.RSVPs = current.RSVPs
 	w.GuestMessages = current.GuestMessages
+	if w.TimeZone == "" {
+		w.TimeZone = current.TimeZone
+	}
 	w.AdminTokenHash = current.AdminTokenHash
 	w.CreatedAt = current.CreatedAt
 	r.weddings[w.ID] = cloneWedding(w)
@@ -155,6 +158,20 @@ func (r *MemoryRepository) WeddingsForUser(userID string) []models.Wedding {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
 	return out
+}
+
+func (r *MemoryRepository) RecordTimeZone(weddingID, zone string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	w, ok := r.weddings[weddingID]
+	if !ok {
+		return "", ErrNotFound
+	}
+	if w.TimeZone == "" {
+		w.TimeZone = zone
+		r.weddings[weddingID] = w
+	}
+	return w.TimeZone, nil
 }
 
 func (r *MemoryRepository) DeleteWedding(id string) error {

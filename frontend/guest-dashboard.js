@@ -140,7 +140,8 @@ function renderGuestDashboard() {
   const showHero = visible => { heroPhoto.hidden = !visible; document.getElementById("home").classList.toggle("has-photo", visible); };
   showHero(Boolean(heroImage));
   showPhoto(heroPhoto, heroImage, `${wedding.brideName} and ${wedding.groomName}`, () => showHero(false));
-  const date = WH.formatDate(wedding.date);
+  const zone = WH.venueZone(wedding);
+  const date = WH.formatDate(wedding.date, undefined, zone);
   const joined = (...parts) => parts.filter(Boolean).join(", ");
   document.getElementById("welcomeName").textContent = `Welcome, ${guest.name.split(" ")[0]}`;
   document.getElementById("heroBride").textContent = wedding.brideName;
@@ -170,7 +171,7 @@ function renderGuestDashboard() {
   WH.countdown(wedding.date, value => {
     document.getElementById("countdown").hidden = false;
     if (value.passed) {
-      const today = new Date(wedding.date).toDateString() === new Date().toDateString();
+      const today = WH.venueTime(wedding.date, zone).day === WH.venueTime(new Date(), zone).day;
       document.getElementById("countdownTitle").textContent = today ? "Today is the day" : "Our wedding day";
       document.getElementById("weddingCountdown").innerHTML = `<p class="countdown-date">${WH.escape(date)}</p>`;
       return;
@@ -190,6 +191,7 @@ function renderGuestDashboard() {
       <div class="event-info"><h3>${WH.escape(event.name)}</h3><p>${WH.escape([event.time, place].filter(Boolean).join(" · "))}</p></div>
       ${place ? `<a class="guest-button outline" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">Open map</a>` : ""}</article>`;
   }).join("");
+  WH.showVenueTimeNote(document.getElementById("guestEventList"), wedding, data.events);
   document.getElementById("guestAnnouncements").innerHTML = WH.publicAnnouncements(data.announcements).map(item => `
     <article><h3>${WH.escape(item.title)}</h3><p>${WH.escape(item.message)}</p><small>${WH.formatDate(item.date)}</small></article>`).join("");
 

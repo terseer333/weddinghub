@@ -21,7 +21,7 @@
   const today = () => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate()); };
   const weddingDay = wedding => {
     if (!wedding.date) return null;
-    const [year, month, day] = window.WeddingHub.localDay(wedding.date).split("-").map(Number);
+    const [year, month, day] = window.WeddingHub.venueTime(wedding.date, window.WeddingHub.venueZone(wedding)).day.split("-").map(Number);
     return new Date(year, month - 1, day);
   };
   function timing(wedding) {
