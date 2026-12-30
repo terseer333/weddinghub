@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "update/feature": false
+    }
+  },
   "framework": null,
   "buildCommand": "python3 scripts/build_frontend.py",
   "outputDirectory": "dist",
