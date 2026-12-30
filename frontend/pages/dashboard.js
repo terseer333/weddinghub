@@ -105,18 +105,6 @@
   function wireNavigation() {
     const search = $("search-input");
     search.addEventListener("keydown", event => { if (event.key === "Escape") search.blur(); });
-    document.querySelectorAll(".nav-item[href*='#']").forEach(link => link.addEventListener("click", close));
-    const updateActiveLink = () => {
-      const currentHash = location.hash;
-      document.querySelectorAll(".nav-item").forEach(link => {
-        const selected = new URL(link.href).pathname === location.pathname && (currentHash ? new URL(link.href).hash === currentHash : !new URL(link.href).hash);
-        link.classList.toggle("active", selected);
-        if (selected) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
-      });
-    };
-    window.addEventListener("hashchange", updateActiveLink);
-    updateActiveLink();
   }
 
   async function load() {

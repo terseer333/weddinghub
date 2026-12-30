@@ -105,6 +105,7 @@ html[data-theme="dark"] {
 .nav-group { margin-top: 15px; }
 .nav-label { padding: 0 11px 7px; color: var(--sidebar-label); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
 .nav-item { width: 100%; min-height: 38px; padding: 0 11px; border: 0; border-radius: 9px; display: flex; align-items: center; gap: 11px; background: transparent; color: var(--sidebar-muted); font-size: 14px; text-align: left; cursor: pointer; transition: .2s; }
+.nav-item + .nav-item { margin-top: 4px; }
 .nav-item:hover { color: var(--sidebar-text); background: rgba(255,255,255,.06); }
 .nav-item.active { color: var(--sidebar-text); background: var(--sidebar-active); box-shadow: inset 2px 0 var(--accent); }
 .nav-item b { margin-left: auto; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #d8ba7c; color: #173d32; font-size: 12px; }
