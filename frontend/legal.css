@@ -1,0 +1,33 @@
+/* Privacy policy and terms of service */
+html { scroll-behavior: smooth; }
+.legal-header { border-bottom: 1px solid var(--landing-line); }
+.legal-back { font-size: 14px; font-weight: 600; }
+.legal-main { width: min(740px, calc(100% - 40px)); margin-inline: auto; padding: 64px 0 96px; font-size: 16px; line-height: 1.75; }
+.legal-main h1 { margin: 10px 0 18px; font-family: var(--serif); font-size: clamp(44px, 7vw, 64px); font-weight: 400; line-height: 1.05; }
+.legal-lead { margin: 0 0 32px; color: var(--landing-muted); font-size: 18px; }
+.legal-main section { padding-top: 40px; scroll-margin-top: 12px; }
+.legal-main h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 32px; font-weight: 500; line-height: 1.2; }
+body.legal-page .legal-main h3 { margin: 22px 0 6px; font-family: var(--sans); font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.legal-main p { margin: 0 0 14px; }
+.legal-main .landing-eyebrow { margin: 0; }
+.legal-main ul { margin: 0 0 14px; padding-left: 22px; list-style: disc; }
+.legal-main li { margin-bottom: 8px; }
+body.legal-page .legal-main a { color: var(--landing-forest); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme="dark"] body.legal-page .legal-main a { color: #a9d3bf; }
+.legal-main a:focus-visible,
+.legal-back:focus-visible { outline: 3px solid rgba(199, 164, 107, 0.6); outline-offset: 3px; }
+.legal-contents { padding: 22px 26px; border: 1px solid var(--landing-line); border-radius: 18px; background: var(--landing-cream); }
+.legal-contents h2 { font-family: var(--sans); font-size: 15px; font-weight: 700; }
+.legal-contents ul { margin: 0; padding: 0; columns: 2; column-gap: 28px; list-style: none; }
+.legal-contents li { margin: 0; break-inside: avoid; }
+.legal-contents li a { display: block; padding: 5px 0; font-size: 15px; line-height: 1.45; }
+.legal-page .footer-inner p,
+.legal-page .footer-links { font-size: 14px; }
+.legal-missing { padding: 3px 8px; border-radius: 6px; color: #17211d; background: #f4dfa8; font-weight: 600; }
+
+@media (max-width: 560px) {
+    .legal-main { padding: 40px 0 64px; }
+    .legal-contents ul { columns: 1; }
+    .legal-contents li a { padding: 9px 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
