@@ -58,6 +58,14 @@ async function loadInvitation() {
         }
       }
     }
+    // Someone who already replied may have changed the reply since, so show what the couple sees now.
+    if (guest && !member && view.invitation.status === "accepted") {
+      try {
+        const saved = (await API.dashboard(token)).rsvp;
+        if (saved?.party_size) guest.partySize = saved.party_size;
+        if (saved && saved.status !== "attending") guest.rsvp = saved.status;
+      } catch (error) { console.warn("Saved reply could not be loaded:", error); }
+    }
     if ((guest || member)?.invitationStatus === "sent") {
       (guest || member).invitationStatus = "opened";
       (guest || member).openedAt = new Date().toISOString();
@@ -65,7 +73,8 @@ async function loadInvitation() {
     WH.saveData(data);
   } catch (error) {
     console.warn("Invitation lookup failed:", error);
-    API.showFatalError(error.status === 404 ? "This invitation link is invalid or has expired." : error.message);
+    if (error.status === 404 || error.status === 410) API.showFatalError("This invitation link is invalid or has expired.", "This link doesn\u2019t work", "Ask the couple to send you a new one.");
+    else API.showFatalError(error.message);
     return;
   }
   startInvitationFlow();
@@ -77,7 +86,7 @@ function startInvitationFlow() {
   if (adminPreview || inviteeType() === "committee") return renderInvitation();
   const inviteePerson = invitee();
   if (!inviteePerson || !token) return renderInvitation();
-  if (guest?.rsvp === "attending") return renderInvitation();
+  if (guest?.invitationStatus === "accepted" || guest?.rsvp === "attending") return renderInvitation();
   if (WeddingRoleSelector.selectedRole() === "guest") return renderInvitation();
   WeddingRoleSelector.show({ invitationType: "guest", invitedName: inviteePerson.name, onSelected: renderInvitation });
 }
@@ -149,6 +158,9 @@ function updateResponseState() {
   if (guest.rsvp === "attending") {
     if (actions) actions.innerHTML = `<a class="button ivory" href="/guest-dashboard?token=${guest.token}">Open your guest dashboard</a>`;
     if (note) note.textContent = `Your RSVP is confirmed for ${guest.partySize} ${guest.partySize === 1 ? "guest" : "guests"}.`;
+  } else if (guest.invitationStatus === "accepted") {
+    if (actions) actions.innerHTML = `<a class="button ivory" href="/guest-dashboard?token=${guest.token}">Open your guest dashboard</a>`;
+    if (note) note.textContent = guest.rsvp === "maybe" ? "You told the couple you are not sure yet. You can update your reply in your guest dashboard." : "You told the couple you can’t come. You can change your reply in your guest dashboard.";
   } else if (guest.rsvp === "declined") {
     if (note) note.textContent = "Thank you for letting the couple know. You can change your response anytime.";
   }
@@ -163,13 +175,13 @@ function openRSVP(mode) {
     content.innerHTML = `<p class="eyebrow">Join the planning team</p><h2>${mode === "attending" ? "Welcome to the committee!" : "We'll miss your help"}</h2>
       <p>Your response confirms you are joining this wedding as a committee member.</p><form id="rsvpForm" class="modal-form">
       <label>Your name<input value="${WH.escape(name)}" disabled></label>
-      ${messageField}
+      ${mode === "attending" ? messageField : ""}
       <button class="button primary">Confirm response</button></form>`;
   } else {
     content.innerHTML = `<p class="eyebrow">Your response</p><h2>${mode === "attending" ? "Wonderful, we can't wait!" : "We'll miss you"}</h2>
       <p>This response stays connected to your private invitation.</p><form id="rsvpForm" class="modal-form">
       <label>Your name<input value="${WH.escape(name)}" disabled></label>
-      ${mode === "attending" ? `<label>Number attending<select name="partySize">${Array.from({length:Math.min(guest.maxPartySize||guest.partySize||1,4)},(_,index)=>index+1).map(number => `<option value="${number}" ${guest.partySize === number ? "selected" : ""}>${number}</option>`).join("")}</select></label>` : ""}
+      ${mode === "attending" ? `<label>Number attending<select name="partySize">${Array.from({length:guest.maxPartySize||guest.partySize||1},(_,index)=>index+1).map(number => `<option value="${number}" ${guest.partySize === number ? "selected" : ""}>${number}</option>`).join("")}</select></label>` : ""}
       ${messageField}
       <button class="button primary">Confirm response</button></form>`;
   }
@@ -203,10 +215,10 @@ async function submitResponse(event, mode, role = WeddingRoleSelector.selectedRo
       console.warn("RSVP details could not be saved after acceptance:", error);
       WH.toast("Invitation accepted. Your party size could not be saved; you can update it from your dashboard.");
     }
-    if (message) {
-      try { await API.sendMessage(token, message); }
-      catch (error) { console.warn("Guest message could not be saved:", error); }
-    }
+  }
+  if (role === "guest" && message) {
+    try { await API.sendMessage(token, message); }
+    catch (error) { console.warn("Guest message could not be saved:", error); }
   }
   if (mode === "attending" && role === "committee" && message) {
     try { await API.sendCommitteeMessage(remoteWeddingID(), message, token); }

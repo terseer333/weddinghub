@@ -85,8 +85,8 @@
       throw error;
     }
   };
-  const saveWorkspace = async data => {
-    try { return await api.saveOwnerWorkspace(data); }
+  const saveWorkspace = async (data, edited) => {
+    try { return await api.saveOwnerWorkspace(data, edited); }
     catch (error) { if (error.status === 401) login(); throw error; }
   };
   window.WeddingHubOwner = { api, esc, toast, loading, fail, loadWorkspace, saveWorkspace, ensureWedding };
@@ -165,7 +165,7 @@
         showNotifications(summary);
         const names = summary.couple?.names || "Your wedding";
         app.querySelector("#couple-names").textContent = names;
-        app.querySelector("#couple-date").textContent = summary.couple?.date ? new Date(`${summary.couple.date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date to be set";
+        app.querySelector("#couple-date").textContent = summary.couple?.at ? new Date(summary.couple.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date to be set";
         app.querySelector("#couple-monogram").textContent = names.split(/\s+/).filter(word => word !== "&").map(part => part[0]).join("").slice(0, 2).toUpperCase();
         const badge = app.querySelector("#unread-badge");
         if (summary.unreadMessages > 0 && badge) { badge.hidden = false; badge.textContent = summary.unreadMessages > 99 ? "99+" : summary.unreadMessages; }

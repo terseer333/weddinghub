@@ -114,6 +114,20 @@ func applyMigrations(ctx context.Context, db *sql.DB) error {
 		if err != nil {
 			return fmt.Errorf("begin migration %s: %w", name, err)
 		}
+		// Several serverless instances can start at once after a deploy. The lock lasts until this
+		// transaction ends, so the others wait and then find the migration already recorded.
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('weddinghub_migrations'))`); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("lock migration %s: %w", name, err)
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = $1)`, name).Scan(&applied); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("recheck migration %s: %w", name, err)
+		}
+		if applied {
+			tx.Rollback()
+			continue
+		}
 		// A migration file may contain multiple statements; lib/pq sends a
 		// parameterless Exec through the simple query protocol, which allows that.
 		if _, err := tx.ExecContext(ctx, string(body)); err != nil {
@@ -925,7 +939,7 @@ func (r *PostgresRepository) AddGuestMessage(hash string, message models.GuestMe
 		if expiresAt != nil && message.CreatedAt.After(*expiresAt) {
 			return ErrExpired
 		}
-		if currentStatus != models.InvitationAccepted {
+		if currentStatus != models.InvitationAccepted && currentStatus != models.InvitationDeclined {
 			return ErrInvalidStatus
 		}
 		message.WeddingID = weddingID

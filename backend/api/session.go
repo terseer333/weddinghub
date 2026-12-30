@@ -133,7 +133,20 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.userLoginGuard.succeeded(guardKey)
+	if refuseSuspended(w, user) {
+		return
+	}
 	a.issueSession(w, user, http.StatusOK)
+}
+
+// refuseSuspended says why a suspended account cannot sign in, instead of opening a session that every
+// later request would reject. It is called only after the visitor has proved the account is theirs.
+func refuseSuspended(w http.ResponseWriter, user models.User) bool {
+	if user.Status != "suspended" {
+		return false
+	}
+	writeError(w, http.StatusForbidden, "This account has been suspended. Please contact WeddingHub support.")
+	return true
 }
 
 func (a *API) currentUser(w http.ResponseWriter, r *http.Request) {

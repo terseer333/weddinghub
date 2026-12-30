@@ -379,7 +379,7 @@ func (r *MemoryRepository) AddGuestMessage(hash string, message models.GuestMess
 	if inv.ExpiresAt != nil && message.CreatedAt.After(*inv.ExpiresAt) {
 		return models.Wedding{}, models.GuestMessage{}, ErrExpired
 	}
-	if inv.Status != models.InvitationAccepted {
+	if inv.Status != models.InvitationAccepted && inv.Status != models.InvitationDeclined {
 		return models.Wedding{}, models.GuestMessage{}, ErrInvalidStatus
 	}
 	message.WeddingID = w.ID

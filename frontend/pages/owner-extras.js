@@ -39,10 +39,11 @@
       function onClick(event) {
         const edit = event.target.closest("[data-edit]"), toggle = event.target.closest("[data-toggle]"), remove = event.target.closest("[data-remove]");
         if (edit) formFor(list().find(x => x.id === edit.dataset.edit));
-        else if (toggle) { data[key] = list().map(x => x.id === toggle.dataset.toggle ? { ...x, status: x.status === "published" ? "draft" : "published" } : x); save(); }
-        else if (remove && confirm("Delete this item?")) { data[key] = list().filter(x => x.id !== remove.dataset.remove); save(); }
+        else if (toggle) save(items => items.map(x => x.id === toggle.dataset.toggle ? { ...x, status: x.status === "published" ? "draft" : "published" } : x));
+        else if (remove && confirm("Delete this item?")) save(items => items.filter(x => x.id !== remove.dataset.remove));
       }
-      async function save() { try { data = await owner.saveWorkspace(data); draw(); owner.toast("Content saved."); } catch (e) { owner.toast(e.message || "Could not save content.", "error"); } }
+      // Each change is made to the newest list, because a helper may have added to it meanwhile.
+      async function save(change) { try { data = await owner.loadWorkspace(); data[key] = change(list()); data = await owner.saveWorkspace(data, key); draw(); owner.toast("Content saved."); } catch (e) { owner.toast(e.message || "Could not save content.", "error"); } }
       if (!announcements) {
         box.addEventListener("submit", async event => {
           if (event.target.id !== "couple-photo-form") return;
@@ -86,7 +87,7 @@
         const dialog = document.createElement("dialog"); dialog.className = "owner-dialog";
         dialog.innerHTML = `<form method="dialog"><div class="owner-card-head"><h2>${item.id ? "Edit" : "Add"} ${announcements ? "announcement" : "story section"}</h2><button type="button" class="owner-button" data-close>Close</button></div><div class="owner-form"><label class="owner-field">Title<input name="title" maxlength="${announcements ? 200 : 160}" required></label>${announcements ? '<label class="owner-field">Audience<select name="audience"><option value="public">Guests</option><option value="committee">Committee</option></select></label>' : '<label class="owner-field">Photo URL<input name="photo_url" placeholder="https://…"></label>'}<label class="owner-field wide">${announcements ? "Message" : "Story"}<textarea name="body" required></textarea></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save</button></div></div></form>`;
         document.body.append(dialog); const form = dialog.querySelector("form"); form.elements.title.value = item.title || ""; form.elements.body.value = item.body || ""; if (announcements) form.elements.audience.value = item.audience || "public"; else form.elements.photo_url.value = item.photo_url || "";
-        dialog.querySelector("[data-close]").onclick = () => dialog.close(); form.onsubmit = event => { event.preventDefault(); const value = { ...item, id: item.id || "", title: form.elements.title.value.trim(), body: form.elements.body.value.trim(), status: item.status || "draft" }; if (announcements) { value.audience = form.elements.audience.value; value.author_name ||= "Wedding owner"; } else value.photo_url = form.elements.photo_url.value.trim(); data[key] = item.id ? list().map(x => x.id === item.id ? value : x) : [...list(), value]; dialog.close(); dialog.remove(); save(); }; dialog.addEventListener("close", () => dialog.remove(), { once: true }); dialog.showModal();
+        dialog.querySelector("[data-close]").onclick = () => dialog.close(); form.onsubmit = event => { event.preventDefault(); const value = { ...item, id: item.id || "", title: form.elements.title.value.trim(), body: form.elements.body.value.trim(), status: item.status || "draft" }; if (announcements) { value.audience = form.elements.audience.value; value.author_name ||= "Wedding owner"; } else value.photo_url = form.elements.photo_url.value.trim(); dialog.close(); dialog.remove(); save(items => item.id ? items.map(x => x.id === item.id ? value : x) : [...items, value]); }; dialog.addEventListener("close", () => dialog.remove(), { once: true }); dialog.showModal();
       }
       box.addEventListener("click", onClick);
       document.getElementById("add-item").onclick = () => formFor(); draw();

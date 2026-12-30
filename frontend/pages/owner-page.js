@@ -89,9 +89,12 @@
         fetch(`${owner.api.baseURL()}/api/fonts`)
       ]);
       if (!templatesResponse.ok || !fontsResponse.ok) throw new Error("The template catalog could not be loaded.");
-      const templates = await templatesResponse.json();
+      const catalog = await templatesResponse.json();
       const fonts = await fontsResponse.json();
-      let selected = templates.find(template => template.id === (data.card_config?.template_id || data.template_id)) || templates[0] || null;
+      // Retired designs are offered only to a wedding that already uses one.
+      const current = data.card_config?.template_id || data.template_id;
+      const templates = catalog.filter(template => !template.archived || template.id === current);
+      let selected = templates.find(template => template.id === current) || templates[0] || null;
       let config = data.card_config || (selected ? { template_id: selected.id, fonts: selected.fonts, colors: selected.colors, decorations: { ...(selected.decorations || {}), background: selected.background?.style || "solid" } } : { template_id: "", fonts: {}, colors: {}, decorations: {} });
       document.getElementById("page-main").hidden = false;
       setState("ready");
@@ -325,9 +328,9 @@
             if (!token) token = await createFreshLink(id);
             const invitation = guests().find(item => item.id === id);
             const channels = [invitation?.guest_email ? "email" : "", invitation?.guest_phone ? "whatsapp" : ""].filter(Boolean);
-            const sent = await owner.api.sendOwnerInvitation(id, token, channels);
-            const result = (sent.results || []).some(item => item.status === "sent");
-            owner.toast(result ? "Reminder sent." : "No reminder channel is configured for this guest.", result ? "success" : "error");
+            const sent = await owner.api.sendOwnerInvitation(id, token, channels).catch(error => { if (error.status === 503) return null; throw error; });
+            if (sent?.results?.some(item => item.status === "sent")) owner.toast("Reminder sent.");
+            else { showGeneratedLink(token); owner.toast("WeddingHub could not send this for you. Copy the link below and send it yourself.", "error"); }
           } else if (remove && window.confirm("Delete this invitation and its RSVP?")) {
             await owner.api.deleteOwnerInvitation(remove.dataset.deleteGuest);
             data = await owner.loadWorkspace(); render(); owner.toast("Guest invitation deleted.");
@@ -369,7 +372,7 @@
           const ends = form.elements.ends_at.value;
           const item = { id: editing, name: form.elements.name.value.trim(), description: form.elements.description.value.trim(), starts_at: new Date(starts).toISOString(), ends_at: ends ? new Date(ends).toISOString() : null, venue: form.elements.venue.value.trim(), address: form.elements.address.value.trim(), status: form.elements.status.value };
           if (editing) data.events = data.events.map(existing => existing.id === editing ? item : existing); else data.events = [...(data.events || []), item];
-          data = await owner.saveWorkspace(data); render(); dialog.close(); owner.toast("Event saved.");
+          data = await owner.saveWorkspace(data, "events"); render(); dialog.close(); owner.toast("Event saved.");
         } catch (error) { owner.toast(error.message || "Could not save this event.", "error"); }
         finally { submit.disabled = false; }
       });
@@ -388,10 +391,10 @@
             dialog.showModal();
           } else if (toggle) {
             data.events = data.events.map(item => item.id === toggle.dataset.toggleEvent ? { ...item, status: item.status === "published" ? "draft" : "published" } : item);
-            data = await owner.saveWorkspace(data); render(); owner.toast("Event visibility updated.");
+            data = await owner.saveWorkspace(data, "events"); render(); owner.toast("Event visibility updated.");
           } else if (remove && window.confirm("Delete this event?")) {
             data.events = data.events.filter(item => item.id !== remove.dataset.deleteEvent);
-            data = await owner.saveWorkspace(data); render(); owner.toast("Event deleted.");
+            data = await owner.saveWorkspace(data, "events"); render(); owner.toast("Event deleted.");
           }
         } catch (error) { owner.toast(error.message || "That event action failed.", "error"); }
       });

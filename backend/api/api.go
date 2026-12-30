@@ -725,8 +725,9 @@ func (a *API) createGuestMessage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "committee invitations cannot use the guest RSVP flow")
 		return
 	}
-	if inv.Status != models.InvitationAccepted {
-		writeError(w, http.StatusForbidden, "accepted invitation required")
+	// A guest who cannot come may still leave the couple a note.
+	if inv.Status != models.InvitationAccepted && inv.Status != models.InvitationDeclined {
+		writeError(w, http.StatusForbidden, "answer the invitation before sending a message")
 		return
 	}
 	message := models.GuestMessage{ID: mustID(w), Body: body, CreatedAt: a.now()}

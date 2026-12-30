@@ -132,6 +132,7 @@ func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
 	if input.Announcements == nil {
 		input.Announcements = current.Announcements
 	}
+	a.dateAnnouncements(input.Announcements, current.Announcements)
 	input.PartnerOne = strings.TrimSpace(input.PartnerOne)
 	input.PartnerTwo = strings.TrimSpace(input.PartnerTwo)
 	input.Title = strings.TrimSpace(input.PartnerOne + " & " + input.PartnerTwo)
@@ -154,4 +155,23 @@ func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
+}
+
+// dateAnnouncements records when each announcement was written and when it was published.
+func (a *API) dateAnnouncements(items, current []models.Announcement) {
+	before := make(map[string]models.Announcement, len(current))
+	for _, item := range current {
+		before[item.ID] = item
+	}
+	now := a.now()
+	for i := range items {
+		item := &items[i]
+		previous, known := before[item.ID]
+		if !known && item.CreatedAt.IsZero() {
+			item.CreatedAt = now
+		}
+		if item.Status == models.StatusPublished && previous.Status != models.StatusPublished {
+			item.PublishedAt = &now
+		}
+	}
 }

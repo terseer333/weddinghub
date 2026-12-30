@@ -50,7 +50,8 @@ async function initializeGuestDashboard() {
   try {
     await resolveGuestFromAPI();
   } catch (error) {
-    API.showFatalError(error.status === 404 ? "This invitation link is invalid or has expired." : error.message);
+    if (error.status === 404 || error.status === 410) API.showFatalError("This invitation link is invalid or has expired.", "This link doesn\u2019t work", "Ask the couple to send you a new one.");
+    else API.showFatalError(error.message);
     return;
   }
   if (!guest || guest.rsvp !== "attending") return showAccessGate();

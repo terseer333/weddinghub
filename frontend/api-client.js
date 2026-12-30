@@ -44,7 +44,7 @@
 
   // showFatalError covers the page with a blocking explanation when the API cannot be
   // reached. It is the only "degraded" state: the app never falls back to local data.
-  function showFatalError(message) {
+  function showFatalError(message, title, hint) {
     if (fatalShown) return;
     fatalShown = true;
     const build = () => {
@@ -56,13 +56,15 @@
         overlay.setAttribute("role", "alertdialog");
         overlay.setAttribute("aria-modal", "true");
         overlay.innerHTML = '<div class="weddinghub-api-error__card">' +
-          "<h1>WeddingHub can\u2019t reach its API</h1>" +
+          "<h1></h1>" +
           '<p class="weddinghub-api-error__message"></p>' +
-          '<p class="weddinghub-api-error__hint">All wedding data lives in PostgreSQL behind the API, so WeddingHub cannot work offline.</p>' +
+          '<p class="weddinghub-api-error__hint"></p>' +
           '<button type="button" class="weddinghub-api-error__retry">Reload</button></div>';
         document.body.appendChild(overlay);
         overlay.querySelector(".weddinghub-api-error__retry").addEventListener("click", () => location.reload());
       }
+      overlay.querySelector("h1").textContent = title || "WeddingHub can\u2019t be reached";
+      overlay.querySelector(".weddinghub-api-error__hint").textContent = hint || "Check your internet connection, then reload the page.";
       overlay.querySelector(".weddinghub-api-error__message").textContent = message || "The API is unavailable.";
       overlay.classList.add("show");
     };
@@ -257,7 +259,7 @@
       announcements: data.announcements.map(a => ({ id: apiID(a.id), title: a.title, body: a.message,
         audience: a.audience || "public", author_name: a.authorName || "",
         created_at: a.createdAt ? new Date(a.createdAt).toISOString() : null,
-        published_at: a.status === "published" ? new Date(`${a.date}T12:00:00Z`).toISOString() : null,
+        published_at: a.status === "published" && a.date ? new Date(`${a.date}T12:00:00Z`).toISOString() : null,
         status: a.status }))
     };
   }
@@ -285,6 +287,12 @@
       avatar: profile.avatar || "", updatedAt: profile.updated_at || "" };
   }
 
+  // Announcements saved before dates were recorded carry the year 1; show no date for those.
+  function announcementDay(item) {
+    const at = [item.published_at, item.created_at].find(value => value && !String(value).startsWith("0001"));
+    return at ? window.WeddingHub.localDay(at) : "";
+  }
+
   function mergeAPI(data, source) {
     // The committee view sends its shared lists beside the wedding rather than inside it.
     const shared = {};
@@ -292,8 +300,9 @@
       ["planning_tasks", "committee_members", "announcements"].forEach(key => { if (Array.isArray(source[key])) shared[key] = source[key]; });
     }
     const w = source.wedding ? { ...source.wedding, ...shared } : source;
-    // Blank fields keep the working copy's value, so a planner's copy starts clean for each wedding.
-    if (isPlanner() && w.id && data.wedding?.id !== w.id) data = window.WeddingHub.resetData();
+    // Blank fields keep the working copy's value, so the copy starts clean for each wedding. Planners,
+    // helpers and guests can all open more than one wedding in the same browser.
+    if (w.id && (isPlanner() || data.wedding?.id) && data.wedding?.id !== w.id) data = window.WeddingHub.resetData();
     if (source.profile) data.myProfile = normalizeProfile(source.profile);
     if (Array.isArray(source.profiles)) data.profiles = source.profiles.map(normalizeProfile);
     data.wedding = { ...data.wedding, id: w.id, slug: w.slug, brideName: w.partner_one,
@@ -308,14 +317,14 @@
       data.committeeRoles = w.committee_roles.map(r => ({ id: r.id, name: r.name, description: r.description || "" }));
     }
     if (w.events) data.events = w.events.map(e => ({ id: e.id, name: e.name, description: e.description,
-      date: String(e.starts_at).slice(0, 10), time: new Date(e.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}),
+      date: window.WeddingHub.localDay(e.starts_at), time: new Date(e.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}),
       venue: e.venue, address: e.address, status: e.status }));
     if (w.photos) data.photos = w.photos.map(p => ({ id: p.id, url: p.url, caption: p.caption || p.alt_text, status: p.status }));
     if (w.story_sections) data.stories = w.story_sections.map((s, i) => ({ id: s.id, year: data.stories[i]?.year || "Our story",
       title: s.title, content: s.body, order: s.sort_order, status: s.status }));
     if (w.announcements) data.announcements = w.announcements.map(a => ({ id: a.id, title: a.title,
       message: a.body, audience: a.audience || "public", authorName: a.author_name || "", createdAt: a.created_at || "",
-      date: String(a.published_at || a.created_at || new Date().toISOString()).slice(0, 10), status: a.status }));
+      date: announcementDay(a), status: a.status }));
     if (w.committee_members) {
       data.committeeMembers = w.committee_members.map((member, index) => {
         const local = data.committeeMembers?.find(item => item.apiInvitationId === member.invitation_id);
@@ -475,10 +484,12 @@
   async function ownerWorkspace() {
     return request("/api/owner/workspace", { headers: sessionHeader() });
   }
-  // Photos are saved one at a time by the functions below. Sending them all again with every edit
-  // would soon pass the server's request limit; leaving them out keeps them unchanged.
-  async function saveOwnerWorkspace(data) {
-    return request("/api/owner/workspace", { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ ...data, photos: undefined }) });
+  // Only the list being edited is sent; the server keeps the ones left out. Sending the rest would undo
+  // what a helper changed since this page was opened. Photos are saved one at a time by the functions below.
+  async function saveOwnerWorkspace(data, edited) {
+    const lists = {};
+    for (const key of ["events", "story_sections", "announcements"]) if (key !== edited) lists[key] = undefined;
+    return request("/api/owner/workspace", { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ ...data, ...lists, photos: undefined }) });
   }
   async function saveOwnerPhoto(photo) {
     return request("/api/owner/photos", { method: "POST", headers: sessionHeader(), body: JSON.stringify(photo) });

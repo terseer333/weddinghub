@@ -80,10 +80,7 @@
   async function hydrateMemberFromInvitation() {
     if (!token) return;
     const view = await API.invitation(token);
-    if (view?.wedding?.id) {
-      weddingID = view.wedding.id;
-      localStorage.setItem("weddinghub_api_wedding_id", weddingID);
-    }
+    if (view?.wedding?.id) weddingID = view.wedding.id;
     const invitation = view?.invitation;
     if (!invitation || invitation.type !== "committee") return;
     member = data.committeeMembers?.find(item => item.token === token || item.apiInvitationId === invitation.id) || member;
@@ -103,9 +100,9 @@
 
   async function initialize() {
     try {
-      // Most returning members already have the wedding id. The dashboard endpoint
-      // can identify them from the token, so avoid a separate invitation lookup.
-      if (token && !weddingID) await hydrateMemberFromInvitation();
+      // The link decides which wedding this is. A saved id may belong to another wedding this
+      // person helps with, or to their own.
+      if (token) await hydrateMemberFromInvitation();
       await resolveWeddingID();
     } catch (_) {
       return showGate("We could not verify this invitation link. Reopen it from your invitation email.");
@@ -220,6 +217,13 @@
     $("committeeProfileEmail").textContent = member?.email || "—";
     $("committeeProfileRole").textContent = person.title || "Committee member";
     $("committeeProfileClear").disabled = !currentAvatar();
+  }
+
+  // Choosing a photo must not undo a name that is typed but not saved yet.
+  function renderAvatarDraft() {
+    const typed = $("committeeProfileName").value;
+    renderProfile();
+    $("committeeProfileName").value = typed;
   }
 
   async function saveProfile(event) {
@@ -461,11 +465,11 @@
     $("committeeProfilePhoto").onchange = async event => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      try { profileAvatarDraft = await WH.resizeImage(file, PROFILE_AVATAR_MAX); renderProfile(); }
+      try { profileAvatarDraft = await WH.resizeImage(file, PROFILE_AVATAR_MAX); renderAvatarDraft(); }
       catch (error) { WH.toast(error.message || "That photo could not be used."); }
       event.target.value = "";
     };
-    $("committeeProfileClear").onclick = () => { profileAvatarDraft = ""; renderProfile(); };
+    $("committeeProfileClear").onclick = () => { profileAvatarDraft = ""; renderAvatarDraft(); };
   }
   $("addCommitteeTask").onclick = () => editTask();
   $("addCommitteeAnnouncement").onclick = () => editAnnouncement();

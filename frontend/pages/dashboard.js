@@ -3,7 +3,7 @@
   const WH = window.WeddingHub;
   const SAMPLE_DATA = {
     user: { name: "Wedding owner", role: "owner" },
-    couple: { names: "Your wedding", date: "" }, unreadMessages: 0,
+    couple: { names: "Your wedding", at: null }, unreadMessages: 0,
     guests: { total: 0, households: 0, attending: 0, pending: 0, declined: 0, recentResponses: 0 },
     views: { total: 0, thisWeek: 0 }, setup: { percent: 0, done: [], remaining: 5 },
     committee: { count: 0, tasksDone: 0, tasksTotal: 0, tasksDueToday: 0, members: [], nextTask: null },
@@ -24,9 +24,10 @@
 
   function render(data) {
     const names = data.couple?.names || "Your wedding";
+    const weddingDay = WH.localDay(data.couple?.at);
     const user = data.user?.name || "Wedding owner";
     $("couple-names").textContent = names;
-    $("couple-date").textContent = shortDate(data.couple?.date);
+    $("couple-date").textContent = shortDate(weddingDay);
     $("couple-monogram").textContent = initials(names.replace("&", " "));
     $("user-name").textContent = user;
     $("user-role").textContent = data.user?.role === "owner" ? "Wedding owner" : (data.user?.role || "Wedding owner");
@@ -47,11 +48,11 @@
     $("stat-committee").textContent = data.committee?.count || 0;
     $("stat-committee-note").textContent = `${data.committee?.tasksDueToday || 0} ${data.committee?.tasksDueToday === 1 ? "task" : "tasks"} due today`;
 
-    const date = data.couple?.date ? new Date(`${data.couple.date}T00:00:00`) : null;
+    const date = weddingDay ? new Date(`${weddingDay}T00:00:00`) : null;
     const days = date && !Number.isNaN(date.valueOf()) ? Math.max(0, Math.ceil((date - new Date()) / 86400000)) : 0;
     $("stat-days").textContent = days;
     $("days-word").textContent = days === 1 ? "day" : "days";
-    $("stat-days-note").textContent = date ? (days ? `${API.isPlanner() ? "The wedding is" : "Your day is"} ${shortDate(data.couple.date)}` : "Your celebration is here") : "Set your wedding date";
+    $("stat-days-note").textContent = date ? (days ? `${API.isPlanner() ? "The wedding is" : "Your day is"} ${shortDate(weddingDay)}` : "Your celebration is here") : "Set your wedding date";
 
     const setup = data.setup || SAMPLE_DATA.setup;
     $("setup-percent").textContent = `${setup.percent || 0}%`;
@@ -85,7 +86,7 @@
     $("empty-guests").hidden = total > 0;
 
     $("activity-list").innerHTML = (data.activity || []).length ? data.activity.map(item => `<article class="activity-row"><span class="avatar ${esc(item.color)}">${esc(item.initials)}</span><p><strong>${esc(item.name)}</strong><span>${esc(item.text)}</span></p><time>${esc(item.time)}</time></article>`).join("") : '<p class="empty-inline">Guest responses and messages will appear here.</p>';
-    $("events-list").innerHTML = (data.events || []).length ? data.events.map(item => `<article class="event"><span class="event-date"><strong>${esc(item.day)}</strong><span>${esc(item.month)}</span></span><div><strong>${esc(item.title)}</strong><p>${esc(item.time)} · ${esc(item.place)}</p></div></article>`).join("") : '<p class="empty-inline">Add a published event to build your schedule.</p>';
+    $("events-list").innerHTML = (data.events || []).length ? data.events.map(item => { const at = new Date(item.startsAt); return `<article class="event"><span class="event-date"><strong>${at.getDate()}</strong><span>${esc(at.toLocaleString("en", { month: "short" }).toUpperCase())}</span></span><div><strong>${esc(item.title)}</strong><p>${esc([at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), item.place].filter(Boolean).join(" · "))}</p></div></article>`; }).join("") : '<p class="empty-inline">Add a published event to build your schedule.</p>';
     const committee = data.committee || SAMPLE_DATA.committee;
     $("member-stack").innerHTML = (committee.members || []).slice(0, 5).map(member => `<span class="avatar ${esc(member.color)}">${esc(member.initials)}</span>`).join("");
     const memberCount = committee.count || 0;

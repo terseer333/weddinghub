@@ -16,8 +16,8 @@ type dashboardResponse struct {
 		Role string `json:"role"`
 	} `json:"user"`
 	Couple struct {
-		Names string `json:"names"`
-		Date  string `json:"date"`
+		Names string     `json:"names"`
+		At    *time.Time `json:"at"`
 	} `json:"couple"`
 	UnreadMessages int `json:"unreadMessages"`
 	Guests         struct {
@@ -67,12 +67,12 @@ type dashboardActivity struct {
 	Time     string `json:"time"`
 	Color    string `json:"color"`
 }
+
+// StartsAt is sent as a moment so that the browser can show it in the visitor's own time zone.
 type dashboardEvent struct {
-	Day   string `json:"day"`
-	Month string `json:"month"`
-	Title string `json:"title"`
-	Time  string `json:"time"`
-	Place string `json:"place"`
+	Title    string    `json:"title"`
+	StartsAt time.Time `json:"startsAt"`
+	Place    string    `json:"place"`
 }
 type dashboardAnnouncement struct {
 	Title string `json:"title"`
@@ -108,7 +108,7 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 		result.Couple.Names = "Your wedding"
 	}
 	if wedding.Date != nil {
-		result.Couple.Date = wedding.Date.Format("2006-01-02")
+		result.Couple.At = wedding.Date
 	}
 	result.Activity = make([]dashboardActivity, 0)
 	result.Events = make([]dashboardEvent, 0)
@@ -226,7 +226,7 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 		if event.Status != models.StatusPublished || event.StartsAt.Before(now) {
 			continue
 		}
-		result.Events = append(result.Events, dashboardEvent{Day: event.StartsAt.Format("02"), Month: strings.ToUpper(event.StartsAt.Format("Jan")), Title: event.Name, Time: event.StartsAt.Format("3:04 PM"), Place: event.Venue})
+		result.Events = append(result.Events, dashboardEvent{Title: event.Name, StartsAt: event.StartsAt, Place: event.Venue})
 		if len(result.Events) == 4 {
 			break
 		}

@@ -67,6 +67,13 @@
     if (!value || Number.isNaN(date.getTime())) return "";
     return new Intl.DateTimeFormat("en-GB", options).format(date);
   }
+  // localDay is the calendar day of a moment where the visitor is, as YYYY-MM-DD. The server stores
+  // times in UTC, so cutting the text short would give the wrong day around midnight.
+  function localDay(value) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return "";
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
   function toast(message) {
     let el = document.querySelector(".toast");
     if (!el) { el = document.createElement("div"); el.className = "toast"; document.body.appendChild(el); }
@@ -151,5 +158,5 @@
     if (link.classList.contains("skip-link")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
   });
 
-  window.WeddingHub = { getData, saveData, resetData, query, guestByToken, committeeMemberByToken, published, publicAnnouncements, committeeAnnouncements, escape, formatDate, toast, templates, countdown, initials, profileAvatar, profileById, resizeImage };
+  window.WeddingHub = { getData, saveData, resetData, query, guestByToken, committeeMemberByToken, published, publicAnnouncements, committeeAnnouncements, escape, formatDate, localDay, toast, templates, countdown, initials, profileAvatar, profileById, resizeImage };
 })();
