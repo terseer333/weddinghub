@@ -22,7 +22,6 @@ html[data-theme="dark"] body.legal-page .legal-main a { color: #a9d3bf; }
 .legal-contents li a { display: block; padding: 5px 0; font-size: 15px; line-height: 1.45; }
 .legal-page .footer-inner p,
 .legal-page .footer-links { font-size: 14px; }
-.legal-missing { padding: 3px 8px; border-radius: 6px; color: #17211d; background: #f4dfa8; font-weight: 600; }
 
 @media (max-width: 560px) {
     .legal-main { padding: 40px 0 64px; }
