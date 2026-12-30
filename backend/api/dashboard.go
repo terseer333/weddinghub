@@ -82,18 +82,8 @@ type dashboardAnnouncement struct {
 }
 
 func (a *API) dashboard(w http.ResponseWriter, r *http.Request) {
-	user, ok := a.requireUser(w, r)
+	user, wedding, ok := a.ownerWedding(w, r)
 	if !ok {
-		return
-	}
-	weddings := a.repo.WeddingsForUser(user.ID)
-	if len(weddings) == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no wedding is linked to this account"})
-		return
-	}
-	wedding, err := a.repo.GetWedding(weddings[0].ID)
-	if err != nil {
-		writeRepositoryError(w, err)
 		return
 	}
 	result := buildDashboard(user, wedding, a.now())
@@ -110,6 +100,9 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 		name = "Wedding owner"
 	}
 	result.User.Name, result.User.Role = name, string(user.Role)
+	if user.AccountType == models.AccountPlanner {
+		result.User.Role = "Wedding planner"
+	}
 	result.Couple.Names = strings.Trim(strings.TrimSpace(wedding.PartnerOne+" & "+wedding.PartnerTwo), "& ")
 	if result.Couple.Names == "" {
 		result.Couple.Names = "Your wedding"
@@ -166,7 +159,8 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 		if response.Status == models.RSVPAttending {
 			result.Guests.Attending += response.PartySize
 		} else if response.Status == models.RSVPNotAttending {
-			result.Guests.Declined += response.PartySize
+			// A guest who is not coming reports a party of 0, so count the places they were offered.
+			result.Guests.Declined += max(invitation.MaxPartySize, 1)
 		}
 		if response.UpdatedAt.After(now.Add(-7 * 24 * time.Hour)) {
 			result.Guests.RecentResponses++

@@ -1,17 +1,30 @@
 (() => {
-  const nav = [
+  const planner = Boolean(window.WeddingHubAPI?.isPlanner());
+  const page = document.body.dataset.page || "dashboard";
+  // A planner's list of weddings is the only page that is not about one wedding.
+  const allWeddings = page === "weddings";
+  if (allWeddings && !planner && window.WeddingHubAPI?.sessionToken()) {
+    // Another browser may not know the account type yet, so ask before sending a couple away.
+    window.WeddingHubAPI.currentUser().then(user => {
+      if (!user) { location.replace("/login"); return; }
+      if (window.WeddingHubAPI.rememberAccount(user)) location.reload(); else location.replace("/dashboard");
+    }).catch(() => {});
+    return;
+  }
+  if (planner && !allWeddings && page !== "help" && page !== "account" && !window.WeddingHubAPI.selectedWedding()) { location.replace("/weddings"); return; }
+  const weddingNav = [
     { group: "Overview", items: [["dashboard", "Dashboard", "grid", "/dashboard"]] },
     { group: "Invitations", items: [["wedding-info", "Wedding information", "heart", "/wedding-info"], ["card-studio", "Card Studio & Templates", "card", "/card-studio"], ["preview-card", "Preview Card", "eye", "/preview-card"]] },
     { group: "Guests", items: [["guests", "Guests & RSVP", "users", "/guests"], ["messages", "Guest messages", "message", "/messages"]] },
     { group: "Planning", items: [["events", "Events", "calendar", "/events"], ["committee", "Planning committee", "committee", "/committee"]] },
     { group: "Content", items: [["story", "Photos & story", "image", "/story"], ["announcements", "Announcements", "megaphone", "/announcements"]] }
   ];
-  const symbols = `<svg class="owner-symbols" aria-hidden="true"><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol><symbol id="i-committee" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M5 8H2M22 8h-3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3ZM11.6 16.1 13 21H7l-1-6"/></symbol><symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM14 21h-4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol></svg>`;
-  const page = document.body.dataset.page || "dashboard";
+  const nav = [...(planner ? [{ group: "Planner", items: [["weddings", "Client weddings", "heart", "/weddings"]] }] : []), ...(allWeddings || (planner && !window.WeddingHubAPI.selectedWedding()) ? [] : weddingNav), { group: "Account", items: [["account", "My account", "user", "/account"]] }];
+  const symbols = `<svg class="owner-symbols" aria-hidden="true"><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol><symbol id="i-committee" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M5 8H2M22 8h-3"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3ZM11.6 16.1 13 21H7l-1-6"/></symbol><symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM14 21h-4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol></svg>`;
   const itemMarkup = nav.map(group => `<div class="nav-group"><div class="nav-label">${group.group}</div>${group.items.map(([key, title, icon, href]) => `<a class="nav-item${key === page ? " active" : ""}" ${key === page ? 'aria-current="page"' : ""} href="${href}"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${icon}"/></svg><span>${title}</span>${key === "messages" ? '<b id="unread-badge" hidden></b>' : ""}</a>`).join("")}</div>`).join("");
   const app = document.createElement("div");
   app.className = "app";
-  app.innerHTML = `${symbols}<button class="sidebar-scrim" id="sidebar-scrim" aria-label="Close menu" hidden></button><aside class="sidebar" id="sidebar"><div class="brand-row"><div class="brand-mark">W</div><div class="brand-name">WeddingHub</div><button class="icon-button sidebar-close" id="sidebar-close" aria-label="Close navigation"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div><div class="couple-card"><div class="couple-monogram" id="couple-monogram">W</div><div><strong id="couple-names">Your wedding</strong><small id="couple-date">Date to be set</small></div></div><nav class="nav" aria-label="Main">${itemMarkup}</nav><a class="sidebar-help" href="/help" style="text-decoration:none;color:inherit"><div class="help-icon">♡</div><div><strong>Need a hand?</strong><small>Visit the help centre</small></div><svg class="icon" width="15" height="15" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></a></aside><main class="main"><header class="topbar"><button class="icon-button mobile-menu" id="sidebar-open" aria-label="Open navigation"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-menu"/></svg></button><div class="mobile-brand"><div class="brand-mark">W</div><span>WeddingHub</span></div><label class="search"><svg class="icon" width="17" height="17" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="search-input" aria-label="Search this page" placeholder="Search this page…"><kbd>⌘ K</kbd></label><div class="top-actions"><button class="icon-button theme-toggle" id="theme-toggle" aria-label="Use dark mode"><svg class="icon i-moon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-moon"/></svg><svg class="icon i-sun" width="18" height="18" viewBox="0 0 24 24"><use href="#i-sun"/></svg></button><button class="icon-button notification" aria-label="Notifications"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-bell"/></svg></button><div class="profile" id="profile-trigger" tabindex="0" role="button" aria-haspopup="true"><div class="avatar rose" id="user-initials">WH</div><div><strong id="user-name">Wedding owner</strong><small id="user-role">Wedding owner</small></div><svg class="icon" width="14" height="14" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></div><div class="profile-menu" id="profile-menu" hidden><button id="logout-button" type="button">Log out</button></div></div></header><div class="content" id="owner-content"></div></main>`;
+  app.innerHTML = `${symbols}<button class="sidebar-scrim" id="sidebar-scrim" aria-label="Close menu" hidden></button><aside class="sidebar" id="sidebar"><div class="brand-row"><div class="brand-mark">W</div><div class="brand-name">WeddingHub</div><button class="icon-button sidebar-close" id="sidebar-close" aria-label="Close navigation"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div><div class="couple-card"><div class="couple-monogram" id="couple-monogram">W</div><div><strong id="couple-names">Your wedding</strong><small id="couple-date">Date to be set</small></div></div><nav class="nav" aria-label="Main">${itemMarkup}</nav><a class="sidebar-help" href="/help" style="text-decoration:none;color:inherit"><div class="help-icon">♡</div><div><strong>Need a hand?</strong><small>Visit the help centre</small></div><svg class="icon" width="15" height="15" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></a></aside><main class="main"><header class="topbar"><button class="icon-button mobile-menu" id="sidebar-open" aria-label="Open navigation"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-menu"/></svg></button><div class="mobile-brand"><div class="brand-mark">W</div><span>WeddingHub</span></div><label class="search"><svg class="icon" width="17" height="17" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="search-input" aria-label="Search this page" placeholder="Search this page…"><kbd>⌘ K</kbd></label><div class="top-actions"><button class="icon-button theme-toggle" id="theme-toggle" aria-label="Use dark mode"><svg class="icon i-moon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-moon"/></svg><svg class="icon i-sun" width="18" height="18" viewBox="0 0 24 24"><use href="#i-sun"/></svg></button><button class="icon-button notification" id="notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu"><svg class="icon" width="18" height="18" viewBox="0 0 24 24"><use href="#i-bell"/></svg></button><div class="notification-menu" id="notification-menu" hidden></div><div class="profile" id="profile-trigger" tabindex="0" role="button" aria-expanded="false" aria-controls="profile-menu" aria-label="Account menu"><div class="avatar rose" id="user-initials">WH</div><div><strong id="user-name">Wedding owner</strong><small id="user-role">Wedding owner</small></div><svg class="icon" width="14" height="14" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></div><div class="profile-menu" id="profile-menu" hidden><a href="/account">My account</a>${planner ? '<a href="/weddings">Client weddings</a>' : ""}<a href="/help">Help centre</a><button id="logout-button" type="button">Log out</button></div></div></header><div class="content" id="owner-content"></div></main>`;
   const mount = document.getElementById("app-shell");
   const template = document.getElementById("page-template");
   if (!mount) return;
@@ -57,6 +70,7 @@
   });
   // Links this account to a wedding: adopt or create one from this browser's copy, else ask.
   const ensureWedding = async () => {
+    if (planner) { api.closeWedding(); return new Promise(() => {}); }
     try {
       const linked = await api.bootstrap(window.WeddingHub.getData());
       if (linked && linked.weddingID) { window.WeddingHub.saveData(linked.data); return true; }
@@ -97,7 +111,27 @@
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("weddinghub-theme", theme); } catch (_) {}
   });
-  app.querySelector("#profile-trigger").addEventListener("click", () => { const menu = app.querySelector("#profile-menu"); menu.hidden = !menu.hidden; });
+  // The bell and the account menu open one at a time and close on Escape or a click elsewhere.
+  const menus = [["#profile-trigger", "#profile-menu"], ["#notification-button", "#notification-menu"]].map(ids => ids.map(id => app.querySelector(id)));
+  const showMenu = (chosen, open) => menus.forEach(([trigger, menu]) => { menu.hidden = !(open && menu === chosen); trigger.setAttribute("aria-expanded", String(!menu.hidden)); });
+  menus.forEach(([trigger, menu]) => {
+    trigger.addEventListener("click", () => showMenu(menu, menu.hidden));
+    trigger.addEventListener("keydown", event => { if (trigger.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); showMenu(menu, menu.hidden); } });
+  });
+  document.addEventListener("click", event => { if (!menus.flat().some(node => node.contains(event.target))) showMenu(null, false); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") showMenu(null, false); });
+  function showNotifications(summary) {
+    const unread = summary?.unreadMessages || 0;
+    const due = summary?.committee?.tasksDueToday || 0;
+    const items = [];
+    if (unread) items.push(["/messages", `${unread} unread guest ${unread === 1 ? "message" : "messages"}`, "Open your messages"]);
+    if (due) items.push(["/committee", `${due} ${due === 1 ? "task is" : "tasks are"} due today`, "Open your tasks"]);
+    (summary?.activity || []).filter(item => item.text !== "left a guest message").forEach(item => items.push(["/guests", `${item.name} ${item.text}`, item.time]));
+    app.querySelector("#notification-menu").innerHTML = `<strong>Notifications</strong>${items.map(([href, title, note]) => `<a href="${href}"><span>${esc(title)}</span><small>${esc(note)}</small></a>`).join("") || "<p>Nothing new. Guest replies and messages will show here.</p>"}`;
+    app.querySelector("#notification-button").insertAdjacentHTML("beforeend", unread || due ? "<span></span>" : "");
+    app.querySelector("#notification-button").setAttribute("aria-label", unread || due ? "Notifications, something needs your attention" : "Notifications");
+  }
+  showNotifications(null);
   app.querySelector("#logout-button").addEventListener("click", async () => { try { await api.logout(); } finally { login(); } });
   const search = app.querySelector("#search-input");
   search.addEventListener("input", () => {
@@ -111,17 +145,27 @@
     try { user = await api.currentUser(); }
     catch (_) { toast("WeddingHub is slow to respond. Refresh the page in a moment.", "error"); return; }
     if (!user) { login(); return; }
+    if (api.rememberAccount(user)) { location.reload(); return; }
     app.querySelector("#user-name").textContent = user.display_name || user.email;
-    app.querySelector("#user-role").textContent = "Wedding owner";
+    app.querySelector("#user-role").textContent = planner ? (user.company_name || "Wedding planner") : "Wedding owner";
     app.querySelector("#user-initials").textContent = (user.display_name || user.email).split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+    if (planner && (allWeddings || !api.selectedWedding())) {
+      const business = user.company_name || user.display_name || "Your business";
+      app.querySelector("#couple-names").textContent = business;
+      app.querySelector("#couple-date").textContent = "Wedding planner";
+      app.querySelector("#couple-monogram").textContent = business.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+      return;
+    }
     try {
-      const dashboard = await fetch(`${api.baseURL()}/api/dashboard`, { headers: { Authorization: `Bearer ${token}` } });
+      const dashboard = await fetch(`${api.baseURL()}/api/dashboard`, { headers: { Authorization: `Bearer ${token}`, ...api.weddingHeader() } });
+      if (dashboard.status === 403 && planner) { api.closeWedding(); return; }
       if (dashboard.status === 401) { login(); return; }
       if (dashboard.ok) {
         const summary = await dashboard.json();
+        showNotifications(summary);
         const names = summary.couple?.names || "Your wedding";
         app.querySelector("#couple-names").textContent = names;
-        app.querySelector("#couple-date").textContent = summary.couple?.date || "Date to be set";
+        app.querySelector("#couple-date").textContent = summary.couple?.date ? new Date(`${summary.couple.date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date to be set";
         app.querySelector("#couple-monogram").textContent = names.split(/\s+/).filter(word => word !== "&").map(part => part[0]).join("").slice(0, 2).toUpperCase();
         const badge = app.querySelector("#unread-badge");
         if (summary.unreadMessages > 0 && badge) { badge.hidden = false; badge.textContent = summary.unreadMessages > 99 ? "99+" : summary.unreadMessages; }

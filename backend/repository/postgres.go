@@ -723,13 +723,16 @@ func (r *PostgresRepository) DeleteInvitation(weddingID, invitationID string) er
 	})
 }
 
+// invitationForLink matches an invitation by its current link or by an earlier one still in use.
+const invitationForLink = `(token_hash = $1 OR id = (SELECT invitation_id FROM invitation_links WHERE token_hash = $1))`
+
 func invitationByHash(ctx context.Context, q querier, hash string) (string, models.Invitation, error) {
 	var (
 		weddingID  string
 		invitation models.Invitation
 	)
 	err := q.QueryRowContext(ctx, `SELECT wedding_id, id, invitation_type, guest_name, guest_email, guest_phone, committee_title,
-		max_party_size, status, token_hash, expires_at, created_at, responded_at FROM invitations WHERE token_hash = $1`, hash).
+		max_party_size, status, token_hash, expires_at, created_at, responded_at FROM invitations WHERE `+invitationForLink, hash).
 		Scan(&weddingID, &invitation.ID, &invitation.Type, &invitation.GuestName, &invitation.GuestEmail, &invitation.GuestPhone,
 			&invitation.CommitteeTitle, &invitation.MaxPartySize, &invitation.Status, &invitation.TokenHash,
 			&invitation.ExpiresAt, &invitation.CreatedAt, &invitation.RespondedAt)
@@ -780,7 +783,7 @@ func (r *PostgresRepository) RespondToInvitation(hash string, status models.Invi
 			expiresAt      *time.Time
 		)
 		if err := tx.QueryRowContext(ctx, `SELECT id, wedding_id, invitation_type, guest_name, guest_email, guest_phone, committee_title,
-			status, expires_at FROM invitations WHERE token_hash = $1 FOR UPDATE`, hash).
+			status, expires_at FROM invitations WHERE `+invitationForLink+` FOR UPDATE`, hash).
 			Scan(&invitationID, &weddingID, &invitationType, &guestName, &guestEmail, &guestPhone, &committeeTitle,
 				&currentStatus, &expiresAt); err != nil {
 			return mapError(err)
@@ -788,7 +791,7 @@ func (r *PostgresRepository) RespondToInvitation(hash string, status models.Invi
 		if expiresAt != nil && at.After(*expiresAt) {
 			return ErrExpired
 		}
-		if currentStatus != models.InvitationPending && currentStatus != status {
+		if !canRespond(currentStatus, status) {
 			return ErrInvalidStatus
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE invitations SET status = $2, responded_at = $3 WHERE id = $1`, invitationID, status, at); err != nil {
@@ -874,7 +877,7 @@ func (r *PostgresRepository) UpdateRSVP(hash string, response models.RSVP) (mode
 			currentStatus models.InvitationStatus
 			expiresAt     *time.Time
 		)
-		if err := tx.QueryRowContext(ctx, `SELECT id, wedding_id, status, expires_at FROM invitations WHERE token_hash = $1 FOR UPDATE`, hash).
+		if err := tx.QueryRowContext(ctx, `SELECT id, wedding_id, status, expires_at FROM invitations WHERE `+invitationForLink+` FOR UPDATE`, hash).
 			Scan(&invitationID, &weddingID, &currentStatus, &expiresAt); err != nil {
 			return mapError(err)
 		}
@@ -915,7 +918,7 @@ func (r *PostgresRepository) AddGuestMessage(hash string, message models.GuestMe
 			currentStatus models.InvitationStatus
 			expiresAt     *time.Time
 		)
-		if err := tx.QueryRowContext(ctx, `SELECT id, wedding_id, status, expires_at FROM invitations WHERE token_hash = $1 FOR UPDATE`, hash).
+		if err := tx.QueryRowContext(ctx, `SELECT id, wedding_id, status, expires_at FROM invitations WHERE `+invitationForLink+` FOR UPDATE`, hash).
 			Scan(&invitationID, &weddingID, &currentStatus, &expiresAt); err != nil {
 			return mapError(err)
 		}
@@ -1369,8 +1372,11 @@ func (r *PostgresRepository) CreateUser(user models.User) (models.User, error) {
 	if user.Status == "" {
 		user.Status = "active"
 	}
-	if _, err := r.db.ExecContext(ctx, `INSERT INTO users (id, email, display_name, role, password_hash, created_at, status) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		user.ID, email, user.DisplayName, user.Role, user.PasswordHash, user.CreatedAt, user.Status); err != nil {
+	if user.AccountType == "" {
+		user.AccountType = models.AccountCouple
+	}
+	if _, err := r.db.ExecContext(ctx, `INSERT INTO users (id, email, display_name, role, password_hash, created_at, status, account_type, company_name, google_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NULLIF($10,''))`,
+		user.ID, email, user.DisplayName, user.Role, user.PasswordHash, user.CreatedAt, user.Status, user.AccountType, user.CompanyName, user.GoogleID); err != nil {
 		return models.User{}, mapError(err)
 	}
 	return user, nil
@@ -1378,8 +1384,8 @@ func (r *PostgresRepository) CreateUser(user models.User) (models.User, error) {
 
 func userBy(ctx context.Context, r *PostgresRepository, column, value string) (models.User, error) {
 	var user models.User
-	err := r.db.QueryRowContext(ctx, `SELECT id, email, display_name, role, password_hash, created_at, status FROM users WHERE `+column+` = $1`, value).
-		Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status)
+	err := r.db.QueryRowContext(ctx, `SELECT id, email, display_name, role, password_hash, created_at, status, account_type, company_name, COALESCE(google_id, '') FROM users WHERE `+column+` = $1`, value).
+		Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status, &user.AccountType, &user.CompanyName, &user.GoogleID)
 	if err != nil {
 		return models.User{}, mapError(err)
 	}
@@ -1396,6 +1402,33 @@ func (r *PostgresRepository) UserByID(id string) (models.User, error) {
 	ctx, cancel := r.ctx()
 	defer cancel()
 	return userBy(ctx, r, "id", id)
+}
+
+func (r *PostgresRepository) UserByGoogleID(googleID string) (models.User, error) {
+	if googleID == "" {
+		return models.User{}, ErrNotFound
+	}
+	ctx, cancel := r.ctx()
+	defer cancel()
+	return userBy(ctx, r, "google_id", googleID)
+}
+
+func (r *PostgresRepository) LinkGoogle(userID, googleID string) error {
+	if userID == "" || googleID == "" {
+		return ErrNotFound
+	}
+	ctx, cancel := r.ctx()
+	defer cancel()
+	result, err := r.db.ExecContext(ctx, `UPDATE users SET google_id = $2 WHERE id = $1 AND google_id IS NULL`, userID, googleID)
+	if err != nil {
+		return mapError(err)
+	}
+	if affected, err := result.RowsAffected(); err != nil {
+		return err
+	} else if affected == 0 {
+		return ErrConflict
+	}
+	return nil
 }
 
 func (r *PostgresRepository) AddSession(session models.Session) error {
@@ -1480,8 +1513,8 @@ func (r *PostgresRepository) CompletePasswordReset(tokenHash, passwordHash strin
 		if !at.Before(expiresAt) {
 			return ErrResetTokenExpired
 		}
-		if err := tx.QueryRowContext(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING id,email,display_name,role,password_hash,created_at,status`, userID, passwordHash).
-			Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status); err != nil {
+		if err := tx.QueryRowContext(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING id,email,display_name,role,password_hash,created_at,status,account_type,company_name`, userID, passwordHash).
+			Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status, &user.AccountType, &user.CompanyName); err != nil {
 			return mapError(err)
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID); err != nil {

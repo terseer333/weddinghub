@@ -1,5 +1,4 @@
 (() => {
-  const API_URL = "/api/dashboard";
   const API = window.WeddingHubAPI;
   const WH = window.WeddingHub;
   const SAMPLE_DATA = {
@@ -10,6 +9,8 @@
     committee: { count: 0, tasksDone: 0, tasksTotal: 0, tasksDueToday: 0, members: [], nextTask: null },
     activity: [], events: [], announcements: [], shareUrl: "", storyImage: ""
   };
+  // The same steps, by name, that the server counts as done.
+  const SETUP_STEPS = [["Couple names", "/wedding-info"], ["Wedding date", "/wedding-info"], ["Venue", "/wedding-info"], ["Invitation design", "/card-studio"], ["Wedding story", "/story"]];
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const token = (() => { try { return localStorage.getItem("weddinghub_session_token") || ""; } catch (_) { return ""; } })();
@@ -20,7 +21,6 @@
     const date = new Date(`${value}T12:00:00`);
     return Number.isNaN(date.valueOf()) ? "Date to be set" : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   };
-  const dataFallback = () => SAMPLE_DATA;
 
   function render(data) {
     const names = data.couple?.names || "Your wedding";
@@ -39,26 +39,33 @@
     $("stat-guests").textContent = guests.total || 0;
     $("stat-guests-note").textContent = `${guests.households || 0} ${guests.households === 1 ? "household" : "households"}`;
     $("stat-attending").textContent = guests.attending || 0;
-    $("stat-attending-note").textContent = `${guests.recentResponses || 0} recent responses`;
+    $("stat-attending-note").textContent = `${guests.recentResponses || 0} recent ${guests.recentResponses === 1 ? "response" : "responses"}`;
     $("stat-pending").textContent = guests.pending || 0;
-    $("stat-views").textContent = data.views?.total || 0;
-    $("stat-views-note").textContent = `${data.views?.thisWeek || 0} this week`;
+    $("stat-pending-note").textContent = guests.total ? "Not answered yet" : "";
+    $("stat-messages").textContent = data.unreadMessages || 0;
+    $("stat-messages-note").textContent = data.unreadMessages ? "Waiting to be read" : "All read";
     $("stat-committee").textContent = data.committee?.count || 0;
-    $("stat-committee-note").textContent = `${data.committee?.tasksDueToday || 0} tasks due today`;
+    $("stat-committee-note").textContent = `${data.committee?.tasksDueToday || 0} ${data.committee?.tasksDueToday === 1 ? "task" : "tasks"} due today`;
 
     const date = data.couple?.date ? new Date(`${data.couple.date}T00:00:00`) : null;
     const days = date && !Number.isNaN(date.valueOf()) ? Math.max(0, Math.ceil((date - new Date()) / 86400000)) : 0;
     $("stat-days").textContent = days;
     $("days-word").textContent = days === 1 ? "day" : "days";
-    $("stat-days-note").textContent = date ? (days ? `Your day is ${shortDate(data.couple.date)}` : "Your celebration is here") : "Set your wedding date";
+    $("stat-days-note").textContent = date ? (days ? `${API.isPlanner() ? "The wedding is" : "Your day is"} ${shortDate(data.couple.date)}` : "Your celebration is here") : "Set your wedding date";
 
     const setup = data.setup || SAMPLE_DATA.setup;
     $("setup-percent").textContent = `${setup.percent || 0}%`;
     $("setup-ring").style.setProperty("--pct", setup.percent || 0);
-    $("setup-title").textContent = setup.remaining ? "You’re almost ready to share" : "Your wedding space is ready";
+    $("setup-title").textContent = !setup.remaining ? "Your wedding space is ready" : setup.percent >= 60 ? "You’re almost ready to share" : "Let’s set up your wedding";
     $("setup-text").textContent = setup.remaining ? `${setup.remaining} setup ${setup.remaining === 1 ? "step" : "steps"} left to complete.` : "Your wedding details are ready to share with guests.";
     $("setup-track").firstElementChild.style.width = `${setup.percent || 0}%`;
-    $("setup-steps").innerHTML = (setup.done || []).map(item => `<span><svg class="icon" width="14" height="14" viewBox="0 0 24 24"><use href="#i-check"/></svg>${esc(item)}</span>`).join("");
+    const done = setup.done || [];
+    const nextStep = SETUP_STEPS.find(([name]) => !done.includes(name));
+    $("setup-steps").innerHTML = SETUP_STEPS.map(([name, href]) => done.includes(name)
+      ? `<span><svg class="icon" width="14" height="14" viewBox="0 0 24 24"><use href="#i-check"/></svg>${esc(name)}</span>`
+      : `<a class="remaining" href="${href}"><svg class="icon" width="14" height="14" viewBox="0 0 24 24"><use href="#i-plus"/></svg>Add ${esc(name.toLowerCase())}</a>`).join("");
+    $("setup-continue").hidden = !nextStep;
+    if (nextStep) $("setup-continue").href = nextStep[1];
 
     const total = guests.total || 0;
     const attending = guests.attending || 0;
@@ -67,6 +74,7 @@
     const percentages = total ? [attending, pending, declined].map(value => value / total * 100) : [0, 0, 0];
     $("donut").style.setProperty("--att", percentages[0]);
     $("donut").style.setProperty("--pen", percentages[1]);
+    $("donut").style.setProperty("--dec", percentages[2]);
     $("donut").classList.toggle("empty", total === 0);
     $("donut-total").textContent = total;
     [["lg-att", attending, percentages[0]], ["lg-pen", pending, percentages[1]], ["lg-dec", declined, percentages[2]]].forEach(([id, count, pct]) => {
@@ -88,16 +96,10 @@
     if (committee.nextTask) {
       $("next-task").hidden = false;
       $("next-task-title").textContent = committee.nextTask.title || "";
-      $("next-task-meta").textContent = committee.nextTask.meta || "Next task";
+      $("next-task-meta").textContent = committee.nextTask.meta ? `Due ${shortDate(committee.nextTask.meta)}` : "Next task";
     } else $("next-task").hidden = true;
     $("announcement-list").innerHTML = (data.announcements || []).length ? data.announcements.map(item => `<article class="announcement"><span class="announcement-icon"><svg class="icon" width="16" height="16" viewBox="0 0 24 24"><use href="#i-megaphone"/></svg></span><p><strong>${esc(item.title)}</strong><span>${esc(item.meta)}</span></p><time>${esc(item.time)}</time></article>`).join("") : '<p class="empty-inline">Published announcements will appear here.</p>';
     $("story-img").src = data.storyImage || "/assets/wedding-bg.jpg";
-    $("share-btn").disabled = !data.shareUrl;
-    $("share-btn").onclick = async () => {
-      if (!data.shareUrl) return;
-      try { await navigator.clipboard.writeText(new URL(data.shareUrl, location.origin).href); $("share-btn").setAttribute("aria-label", "Invitation link copied"); }
-      catch (_) { window.prompt("Copy your invitation link", new URL(data.shareUrl, location.origin).href); }
-    };
   }
 
   function wireNavigation() {
@@ -107,7 +109,7 @@
     const updateActiveLink = () => {
       const currentHash = location.hash;
       document.querySelectorAll(".nav-item").forEach(link => {
-        const selected = currentHash ? new URL(link.href).hash === currentHash : !new URL(link.href).hash;
+        const selected = new URL(link.href).pathname === location.pathname && (currentHash ? new URL(link.href).hash === currentHash : !new URL(link.href).hash);
         link.classList.toggle("active", selected);
         if (selected) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
@@ -127,14 +129,14 @@
       if (linked?.data) WH.saveData(linked.data);
       // No wedding on this account yet: show the setup form rather than an empty dashboard.
       if (!linked?.weddingID && window.WeddingHubOwner) { await window.WeddingHubOwner.ensureWedding(); return; }
-      const response = await fetch(API_URL, { headers: { Authorization: `Bearer ${token}` }, credentials: "same-origin" });
-      if (response.status === 401) { location.replace("/login"); return; }
-      if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
-      render(await response.json());
+      render(await API.ownerDashboard());
       if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
     } catch (error) {
+      if (error.status === 401) { location.replace("/login"); return; }
       console.error(error);
-      render(dataFallback());
+      // Zeros would look like real numbers, so say plainly that nothing was loaded.
+      $("dashboard-error").hidden = false;
+      $("dashboard-error").textContent = "Your dashboard could not be loaded, so the numbers below are not up to date. Refresh the page to try again.";
     }
   }
   load();

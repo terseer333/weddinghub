@@ -124,6 +124,8 @@ Delivery configuration (every variable is optional; a channel without complete c
 |---|---|
 | `WEDDINGHUB_PUBLIC_BASE_URL` | Public origin used to build `.../event?token=...` links |
 | `WEDDINGHUB_INVITATION_PATH` | Invitation path, default `/event` |
+| `WEDDINGHUB_GOOGLE_CLIENT_ID` | Enables Google sign-in together with the secret; see `docs/GOOGLE_SIGN_IN.md` |
+| `WEDDINGHUB_GOOGLE_CLIENT_SECRET` | Google client secret |
 | `WEDDINGHUB_SMTP_HOST` | Enables the email channel; requires a from address or username |
 | `WEDDINGHUB_SMTP_PORT` | SMTP port, default `587` |
 | `WEDDINGHUB_SMTP_USERNAME` / `WEDDINGHUB_SMTP_PASSWORD` | SMTP credentials (PLAIN auth when a username is set) |

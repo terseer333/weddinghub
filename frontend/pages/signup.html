@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Create a browser-local WeddingHub profile and enter the connected wedding workspace.">
-    <title>Create a workspace · WeddingHub</title>
+    <meta name="description" content="Create a WeddingHub account to plan your own wedding or manage your clients’ weddings.">
+    <title>Create your account · WeddingHub</title>
     <link rel="icon" href="../favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -23,13 +23,13 @@
             <span>WeddingHub</span>
         </a>
         <div class="auth-intro-copy">
-            <p class="landing-eyebrow">Start with one shared record</p>
-            <h1 id="auth-intro-title">Shape the experience your guests will enter.</h1>
-            <p>Set up the admin side of your wedding, organize the guest journey, and keep published details connected from invitation to private dashboard.</p>
-            <div class="auth-points" aria-label="WeddingHub product features">
-                <span><i aria-hidden="true">✓</i> Central wedding and event information</span>
-                <span><i aria-hidden="true">✓</i> Personal invitations and RSVP records</span>
-                <span><i aria-hidden="true">✓</i> Published content for accepted guests</span>
+            <p class="landing-eyebrow">For couples and wedding planners</p>
+            <h1 id="auth-intro-title">Plan the wedding in one place.</h1>
+            <p>Keep the date, venue, guest list, invitations and replies together, for your own wedding or for each of your clients.</p>
+            <div class="auth-points" aria-label="What you can do with WeddingHub">
+                <span><i aria-hidden="true">✓</i> Send personal invitations</span>
+                <span><i aria-hidden="true">✓</i> See who is coming as guests reply</span>
+                <span><i aria-hidden="true">✓</i> Share event details with accepted guests</span>
             </div>
         </div>
         <p class="auth-legal">Your wedding starts here</p>
@@ -40,14 +40,18 @@
             <a class="auth-back" href="/"><span aria-hidden="true">←</span> Back to WeddingHub</a>
             <p class="landing-eyebrow">Create your account</p>
             <h1 id="signup-title">Let’s begin</h1>
-            <p class="auth-subtitle">Tell us who is celebrating. You can refine every detail from your workspace.</p>
-
-            <aside class="local-notice" aria-label="Preview environment information">
-                <span aria-hidden="true">i</span>
-                <div>Your account is created on the WeddingHub API with a hashed password. The wedding content itself is still saved in this browser.</div>
-            </aside>
+            <p class="auth-subtitle">It takes about a minute. You can change your wedding details later.</p>
 
             <form class="auth-form" id="auth-form" data-auth-form="signup">
+                <fieldset class="account-choice">
+                    <legend>Who is this account for?</legend>
+                    <label><input type="radio" name="accountType" value="couple" checked><span><strong>I’m getting married</strong><small>Plan my own wedding</small></span></label>
+                    <label><input type="radio" name="accountType" value="planner"><span><strong>I’m a wedding planner</strong><small>Manage my clients’ weddings</small></span></label>
+                </fieldset>
+                <div class="google-option" id="google-option" hidden>
+                    <button class="google-button" id="google-button" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign up with Google</span></button>
+                    <p class="auth-divider"><span>or use your email</span></p>
+                </div>
                 <div class="field">
                     <label for="full-name">Full name</label>
                     <input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="Your full name" minlength="2" required>
@@ -56,20 +60,24 @@
                     <label for="email">Email address</label>
                     <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required>
                 </div>
-                <div class="auth-form-row">
+                <div class="field" data-account="planner" hidden>
+                    <label for="company-name">Business name (optional)</label>
+                    <input id="company-name" name="companyName" type="text" autocomplete="organization" placeholder="Your company or trading name" maxlength="120" disabled>
+                </div>
+                <div class="auth-form-row" data-account="couple">
                     <div class="field"><label for="partner-one">Partner one</label><input id="partner-one" name="partnerOne" type="text" placeholder="First name" required></div>
                     <div class="field"><label for="partner-two">Partner two</label><input id="partner-two" name="partnerTwo" type="text" placeholder="First name" required></div>
                 </div>
-                <div class="field"><label for="wedding-date">Wedding date</label><input id="wedding-date" name="weddingDate" type="date" required></div>
+                <div class="field" data-account="couple"><label for="wedding-date">Wedding date</label><input id="wedding-date" name="weddingDate" type="date" required></div>
                 <div class="field">
                     <label for="password">Password</label>
-                    <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required aria-describedby="password-hint">
-                    <p class="field-hint" id="password-hint">At least 8 characters. Your password is hashed by the WeddingHub API and never stored in the browser.</p>
+                    <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Choose a password" minlength="8" required aria-describedby="password-hint">
+                    <p class="field-hint" id="password-hint">Use at least 8 characters.</p>
                 </div>
                 <button class="auth-submit" type="submit">Create account</button>
             </form>
             <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-            <p class="auth-switch">Already started? <a href="/login">Log in</a></p>
+            <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
         </div>
     </section>
 </main>

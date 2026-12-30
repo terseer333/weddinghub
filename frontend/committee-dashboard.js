@@ -66,6 +66,7 @@
     try {
       const view = await API.committeeDashboard(weddingID, token);
       data = API.mergeAPI(data, view);
+      wedding = data.wedding;
       WH.saveData(data);
       guestStats = view.guest_stats || computeGuestStats();
       return view;
@@ -112,7 +113,7 @@
     if (!weddingID) return showGate("We could not find this wedding. Reopen it from your invitation link.");
     try {
       const view = await API.committeeDashboard(weddingID, token);
-      $("committeeApiStatus").textContent = "● API connected";
+      $("committeeApiStatus").textContent = "● Online";
       $("committeeApiStatus").classList.add("online");
       if (!member && view.actor?.role === "committee_member") {
         const remoteMember = (view.committee_members || []).find(item => item.invitation_id === view.actor.invitation_id || item.id === view.actor.member_id);
@@ -132,6 +133,7 @@
         data.committeeMembers.push(member);
       }
       data = API.mergeAPI(data, view);
+      wedding = data.wedding;
       WH.saveData(data);
       guestStats = view.guest_stats || computeGuestStats();
       sessionStorage.setItem("weddinghub_wedding_id", weddingID);
@@ -143,6 +145,10 @@
     if (!person) return showGate();
     setupIdentity(person);
     WeddingRoleSelectorClear();
+    // The dashboard answer leaves the conversation out, so load its history before the first render.
+    data.committeeChat = [];
+    try { data.committeeChat = (await API.committeeChat(weddingID, undefined, token) || []).map(chatMessage); }
+    catch (_) { /* the next poll tries again */ }
     startChatPolling();
     renderAll();
   }
@@ -331,11 +337,14 @@
     messages.forEach(m => { if (m.createdAt && (!max || m.createdAt > max)) max = m.createdAt; });
     return max;
   }
+  function chatMessage(m) {
+    return { id: m.id, authorId: m.author_id || m.author_name, authorName: m.author_name, authorRole: m.author_role, body: m.body, createdAt: m.created_at };
+  }
   function appendMessages(incoming) {
     if (!incoming?.length) return;
     let added = 0;
     const existing = new Set((data.committeeChat || []).map(m => m.id));
-    incoming.forEach(message => {
+    incoming.map(chatMessage).forEach(message => {
       if (existing.has(message.id)) return;
       data.committeeChat = data.committeeChat || [];
       data.committeeChat.push(message);
@@ -345,7 +354,8 @@
     if (added) {
       WH.saveData(data);
       const chatActive = document.querySelector(".committee-view.active")?.id === "view-chat";
-      if (chatActive) renderChat(); else bumpUnread(added);
+      renderChat();
+      if (!chatActive) bumpUnread(added);
     }
   }
   function bumpUnread(count) {
@@ -493,12 +503,8 @@
     try { await API.sendCommitteeMessage(weddingID, body, token); }
     catch (error) { reportAPIError(error); return; }
     input.value = "";
-    const author = actor();
-    const message = { id: `cc_${Date.now()}`, authorId: member?.id || author?.role || "committee_member", authorName: author?.name || "Committee", authorRole: author?.role || "committee_member", body, createdAt: new Date().toISOString() };
-    data.committeeChat = data.committeeChat || [];
-    data.committeeChat.push(message);
-    WH.saveData(data);
-    renderChat();
+    try { appendMessages(await API.committeeChat(weddingID, chatSince || undefined, token)); }
+    catch (_) { /* it is sent; the next poll shows it */ }
   };
 
   initialize();

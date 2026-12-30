@@ -10,7 +10,7 @@ import (
 func (r *PostgresRepository) ListUsers(search, status string) ([]models.User, error) {
 	ctx, cancel := r.ctx()
 	defer cancel()
-	rows, err := r.db.QueryContext(ctx, `SELECT id,email,display_name,role,password_hash,created_at,status FROM users
+	rows, err := r.db.QueryContext(ctx, `SELECT id,email,display_name,role,password_hash,created_at,status,account_type,company_name FROM users
 		WHERE ($1='' OR lower(email) LIKE '%'||lower($1)||'%' OR lower(display_name) LIKE '%'||lower($1)||'%')
 		AND ($2='' OR status=$2) ORDER BY created_at DESC LIMIT 500`, strings.TrimSpace(search), status)
 	if err != nil {
@@ -20,7 +20,7 @@ func (r *PostgresRepository) ListUsers(search, status string) ([]models.User, er
 	users := make([]models.User, 0)
 	for rows.Next() {
 		var user models.User
-		if err := rows.Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status); err != nil {
+		if err := rows.Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status, &user.AccountType, &user.CompanyName); err != nil {
 			return nil, mapError(err)
 		}
 		users = append(users, user)
@@ -40,8 +40,8 @@ func (r *PostgresRepository) SetUserStatus(id, status string) (models.User, erro
 	}
 	defer tx.Rollback()
 	var user models.User
-	err = tx.QueryRowContext(ctx, `UPDATE users SET status=$2 WHERE id=$1 RETURNING id,email,display_name,role,password_hash,created_at,status`, id, status).
-		Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status)
+	err = tx.QueryRowContext(ctx, `UPDATE users SET status=$2 WHERE id=$1 RETURNING id,email,display_name,role,password_hash,created_at,status,account_type,company_name`, id, status).
+		Scan(&user.ID, &user.Email, &user.DisplayName, &user.Role, &user.PasswordHash, &user.CreatedAt, &user.Status, &user.AccountType, &user.CompanyName)
 	if err != nil {
 		return models.User{}, mapError(err)
 	}

@@ -20,10 +20,20 @@ and its return button goes back to the dashboard. Existing `rsvps.html` and
 `create-event.html` aliases redirect to the new dashboard. Dashboard requests retain
 the browser session token and redirect to `/login` after a `401`.
 
-Standalone owner pages for messages, events, committee, photos/story, announcements,
-Card Studio, and Help do not exist yet. Their sidebar entries currently point to the
-matching dashboard section as a temporary destination. The Help centre link remains
-`#` until a real help page or support address exists.
+Guests, messages, events, committee, photos and story, announcements, wedding
+information, Card Studio and Help each have their own page.
+
+### My account
+
+`/account` lets couples and planners change their name, login email and password,
+connect or disconnect Google, log out other devices, switch between a personal and a
+planner account, and delete the account. The API is in `backend/api/account.go`.
+The administrator's email and password are changed in the hosting settings instead.
+
+### Guest links
+
+Copying a guest link or sending a reminder creates a new link and keeps the earlier ones
+working (migration 009). "Cancel old links" on the Guests page stops them.
 
 The response is assembled from the existing wedding aggregate: invitations, RSVP
 records, committee members and tasks, events, published announcements, photos, story
@@ -32,8 +42,7 @@ labels are formatted by Go.
 
 ## Current data limitations
 
-- Invitation views and weekly views are `0`; no view tracking table exists.
-- `unreadMessages` is `0`; guest messages have no read/unread state.
+- Invitation views are not tracked, so the dashboard shows unread guest messages instead.
 - `shareUrl` is empty. Existing guest links require an individual token, and only its
   one-way hash is stored, so a generic wedding invitation URL cannot be recovered.
 - `households` counts guest invitations. `guests.total` sums each invitation's

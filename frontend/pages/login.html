@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Continue to your browser-local WeddingHub workspace.">
+    <meta name="description" content="Log in to your WeddingHub account.">
     <title>Log in · WeddingHub</title>
     <link rel="icon" href="../favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
@@ -25,14 +25,14 @@
         <div class="auth-intro-copy">
             <p class="landing-eyebrow">Your wedding workspace</p>
             <h1 id="auth-intro-title">Everything you’re planning, together.</h1>
-            <p>Return to the central workspace for wedding details, invitations, guest responses, published content, and announcements.</p>
-            <div class="auth-points" aria-label="WeddingHub workspace features">
-                <span><i aria-hidden="true">✓</i> One admin view for the celebration</span>
-                <span><i aria-hidden="true">✓</i> Connected invitation and guest information</span>
-                <span><i aria-hidden="true">✓</i> Responsive across phone, tablet, and desktop</span>
+            <p>Pick up where you stopped: wedding details, invitations, guest replies and announcements.</p>
+            <div class="auth-points" aria-label="What you can do with WeddingHub">
+                <span><i aria-hidden="true">✓</i> All your wedding details in one place</span>
+                <span><i aria-hidden="true">✓</i> Invitations and guest replies together</span>
+                <span><i aria-hidden="true">✓</i> Works on your phone, tablet and computer</span>
             </div>
         </div>
-        <p class="auth-legal">Welcome back to your wedding</p>
+        <p class="auth-legal">Welcome back to WeddingHub</p>
     </section>
 
     <section class="auth-main" aria-labelledby="login-title">
@@ -40,23 +40,26 @@
             <a class="auth-back" href="/"><span aria-hidden="true">←</span> Back to WeddingHub</a>
             <p class="landing-eyebrow">Welcome back</p>
             <h1 id="login-title">Log in</h1>
-            <p class="auth-subtitle">Enter your details to continue to your WeddingHub workspace.</p>
+            <p class="auth-subtitle">Continue to your WeddingHub account.</p>
 
             <form class="auth-form" id="auth-form" data-auth-form="login">
+                <div class="google-option" id="google-option" hidden>
+                    <button class="google-button" id="google-button" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button>
+                    <p class="auth-divider"><span>or use your email</span></p>
+                </div>
                 <div class="field">
                     <label for="email">Email address</label>
                     <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required>
                 </div>
                 <div class="field">
                     <label for="password">Password</label>
-                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required aria-describedby="password-hint">
-                    <p class="field-hint" id="password-hint">At least 8 characters. Verified by the WeddingHub API.</p>
+                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required>
                 </div>
                 <p class="auth-switch auth-forgot-link"><a href="/forgot-password">Forgot password?</a></p>
-                <button class="auth-submit" type="submit">Continue to workspace</button>
+                <button class="auth-submit" type="submit">Log in</button>
             </form>
             <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-            <p class="auth-switch">Planning a new wedding? <a href="/signup">Create a workspace</a></p>
+            <p class="auth-switch">New to WeddingHub? <a href="/signup">Create an account</a></p>
         </div>
     </section>
 </main>

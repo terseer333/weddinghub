@@ -4,6 +4,9 @@ let data = WH.getData();
 let guest = WH.guestByToken(data);
 let wedding = data.wedding;
 const token = WH.query("token");
+// The reply the server holds for this guest, and how many people it may cover.
+let reply = null;
+let maxPartySize = 1;
 
 // Resolve this guest from the API by their invitation token. An accepted guest can
 // open their private space directly; an unaccepted link stays behind the gate. Any
@@ -13,6 +16,7 @@ async function resolveGuestFromAPI() {
   if (!token) return;
   const invitationView = await API.invitation(token);
   const invitation = invitationView?.invitation;
+  maxPartySize = Math.max(1, invitation?.max_party_size || 1);
   if (!invitation || invitation.type === "committee") return;
   data = API.mergeAPI(data, invitationView);
   wedding = data.wedding;
@@ -36,7 +40,7 @@ async function resolveGuestFromAPI() {
     const view = await API.dashboard(token);
     data = API.mergeAPI(data, view);
     wedding = data.wedding;
-    if (view.rsvp) guest.partySize = view.rsvp.party_size;
+    if (view.rsvp) { reply = view.rsvp; if (reply.party_size) guest.partySize = reply.party_size; }
     WH.saveData(data);
   }
 }
@@ -110,7 +114,7 @@ function renderGuestDashboard() {
   document.getElementById("signature").textContent = `${wedding.brideName} & ${wedding.groomName}`;
   document.getElementById("dressCode").textContent = wedding.dressCode;
   document.getElementById("fullLocation").textContent = `${wedding.venue}, ${wedding.city}`;
-  document.getElementById("rsvpSummary").textContent = `Attending · Party of ${guest.partySize}`;
+  showReply();
   document.getElementById("footerDate").textContent = `${WH.formatDate(wedding.date)} · ${wedding.city}`;
   document.getElementById("myInvitation").href = `/event?token=${guest.token}`;
   document.getElementById("guestLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
@@ -192,8 +196,55 @@ function openLightbox(photo) {
 
 document.getElementById("guestMenu").onclick = () => document.querySelector(".guest-links").classList.toggle("open");
 document.querySelectorAll(".guest-links a").forEach(link => link.onclick = () => document.querySelector(".guest-links").classList.remove("open"));
-document.getElementById("changeRSVP").onclick = () => location.href = `/event?token=${guest?.token || ""}`;
-document.getElementById("rsvpPill").onclick = () => location.href = `/event?token=${guest?.token || ""}`;
+function showReply() {
+  const status = reply?.status || "attending";
+  const label = { attending: `Attending · Party of ${guest.partySize}`, not_attending: "Not attending", maybe: "Not sure yet" }[status];
+  document.getElementById("rsvpSummary").textContent = label;
+  document.getElementById("rsvpPill").textContent = { attending: "✓ Attending", not_attending: "Not attending", maybe: "Not sure yet" }[status];
+}
+
+// Guests change their own reply here, without opening the invitation again.
+function openReply() {
+  const status = reply?.status === "not_attending" ? "not_attending" : "attending";
+  const size = Math.min(guest.partySize || 1, maxPartySize);
+  const dialog = document.createElement("dialog");
+  dialog.className = "reply-dialog";
+  dialog.setAttribute("aria-labelledby", "replyTitle");
+  dialog.innerHTML = `<form><h2 id="replyTitle">Update your RSVP</h2>
+    <fieldset><legend>Will you be there?</legend>
+    <label><input type="radio" name="status" value="attending" ${status === "attending" ? "checked" : ""}> Yes, I’m coming</label>
+    <label><input type="radio" name="status" value="not_attending" ${status === "not_attending" ? "checked" : ""}> Sorry, I can’t come</label></fieldset>
+    <div data-coming><label>How many people are coming, including you?<select name="size">${Array.from({ length: maxPartySize }, (_, index) => `<option ${index + 1 === size ? "selected" : ""}>${index + 1}</option>`).join("")}</select></label>
+    <label>Food needs or allergies (optional)<input name="diet" maxlength="300"></label></div>
+    <p role="alert" hidden></p><div class="reply-actions"><button type="submit">Save my reply</button><button type="button" data-close>Cancel</button></div></form>`;
+  document.body.append(dialog);
+  const form = dialog.querySelector("form");
+  const problem = form.querySelector("[role=alert]");
+  form.elements.diet.value = reply?.dietary_notes || "";
+  const coming = () => form.elements.status.value === "attending";
+  const showFields = () => { form.querySelector("[data-coming]").hidden = !coming(); };
+  form.addEventListener("change", showFields);
+  showFields();
+  dialog.querySelector("[data-close]").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector("[type=submit]");
+    button.disabled = true; problem.hidden = true;
+    try {
+      reply = await API.updateRSVP(token, form.elements.status.value, coming() ? Number(form.elements.size.value) : 0, coming() ? form.elements.diet.value.trim() : "");
+      if (reply.party_size) guest.partySize = reply.party_size;
+      showReply(); dialog.close(); WH.toast("Your reply is saved. The couple can see it now.");
+    } catch (error) {
+      console.warn("RSVP update failed:", error);
+      problem.textContent = "We couldn’t save your reply. Check your connection and try again.";
+      problem.hidden = false; button.disabled = false;
+    }
+  };
+  dialog.showModal();
+}
+document.getElementById("changeRSVP").onclick = openReply;
+document.getElementById("rsvpPill").onclick = openReply;
 document.getElementById("wishForm").onsubmit = async event => {
   event.preventDefault();
   const message = document.getElementById("wishMessage").value.trim();

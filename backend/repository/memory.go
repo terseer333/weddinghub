@@ -26,6 +26,8 @@ type MemoryRepository struct {
 	passwordResets map[string]models.PasswordResetToken
 	profiles       map[profileRef]models.Profile
 	auditLogs      []models.AuditLog
+	// invitationLinks maps the hash of an earlier link to its invitation.
+	invitationLinks map[string]string
 }
 
 func NewMemoryRepository() *MemoryRepository {
@@ -36,6 +38,8 @@ func NewMemoryRepository() *MemoryRepository {
 		sessions:       make(map[string]models.Session),
 		passwordResets: make(map[string]models.PasswordResetToken),
 		profiles:       make(map[profileRef]models.Profile),
+
+		invitationLinks: make(map[string]string),
 	}
 }
 
@@ -278,6 +282,12 @@ func (r *MemoryRepository) InvitationByHash(hash string) (models.Wedding, models
 	return cloneWedding(w), inv, nil
 }
 
+// canRespond reports whether an invitee may give this answer now. Someone who declined can still
+// change their mind; someone who accepted changes their reply through the RSVP instead.
+func canRespond(current, next models.InvitationStatus) bool {
+	return current == models.InvitationPending || current == models.InvitationDeclined || current == next
+}
+
 func (r *MemoryRepository) RespondToInvitation(hash string, status models.InvitationStatus, at time.Time) (models.Wedding, models.Invitation, error) {
 	if status != models.InvitationAccepted && status != models.InvitationDeclined {
 		return models.Wedding{}, models.Invitation{}, ErrInvalidStatus
@@ -291,7 +301,7 @@ func (r *MemoryRepository) RespondToInvitation(hash string, status models.Invita
 	if inv.ExpiresAt != nil && at.After(*inv.ExpiresAt) {
 		return models.Wedding{}, models.Invitation{}, ErrExpired
 	}
-	if inv.Status != models.InvitationPending && inv.Status != status {
+	if !canRespond(inv.Status, status) {
 		return models.Wedding{}, models.Invitation{}, ErrInvalidStatus
 	}
 	for i := range w.Invitations {
@@ -713,9 +723,17 @@ func (r *MemoryRepository) CreateUser(user models.User) (models.User, error) {
 	if _, exists := r.emails[email]; exists {
 		return models.User{}, ErrConflict
 	}
+	for _, other := range r.users {
+		if user.GoogleID != "" && other.GoogleID == user.GoogleID {
+			return models.User{}, ErrConflict
+		}
+	}
 	user.Email = email
 	if user.Status == "" {
 		user.Status = "active"
+	}
+	if user.AccountType == "" {
+		user.AccountType = models.AccountCouple
 	}
 	r.users[user.ID] = user
 	r.emails[email] = user.ID
@@ -870,6 +888,37 @@ func (r *MemoryRepository) UserByID(id string) (models.User, error) {
 	return user, nil
 }
 
+func (r *MemoryRepository) UserByGoogleID(googleID string) (models.User, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, user := range r.users {
+		if googleID != "" && user.GoogleID == googleID {
+			return user, nil
+		}
+	}
+	return models.User{}, ErrNotFound
+}
+
+func (r *MemoryRepository) LinkGoogle(userID, googleID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	user, ok := r.users[userID]
+	if !ok || googleID == "" {
+		return ErrNotFound
+	}
+	for _, other := range r.users {
+		if other.GoogleID == googleID {
+			return ErrConflict
+		}
+	}
+	if user.GoogleID != "" {
+		return ErrConflict
+	}
+	user.GoogleID = googleID
+	r.users[userID] = user
+	return nil
+}
+
 func (r *MemoryRepository) AddSession(session models.Session) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -940,6 +989,9 @@ func (r *MemoryRepository) CompletePasswordReset(tokenHash, passwordHash string,
 		return models.User{}, ErrResetTokenInvalid
 	}
 	user.PasswordHash = passwordHash
+	if user.AccountType == "" {
+		user.AccountType = models.AccountCouple
+	}
 	r.users[user.ID] = user
 	for hash, session := range r.sessions {
 		if session.UserID == user.ID {
@@ -994,8 +1046,12 @@ func (r *MemoryRepository) findInvitation(hash string) (models.Wedding, models.I
 	if hash == "" {
 		return models.Wedding{}, models.Invitation{}, false
 	}
+	earlier := r.invitationLinks[hash]
 	for _, w := range r.weddings {
 		for _, inv := range w.Invitations {
+			if earlier != "" && inv.ID == earlier {
+				return w, inv, true
+			}
 			if len(inv.TokenHash) == len(hash) && subtle.ConstantTimeCompare([]byte(inv.TokenHash), []byte(hash)) == 1 {
 				return w, inv, true
 			}

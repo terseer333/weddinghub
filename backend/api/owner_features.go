@@ -136,26 +136,20 @@ func (a *API) refreshOwnerInvitationLink(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	id := r.PathValue("invitationID")
-	for _, invitation := range wedding.Invitations {
-		if invitation.ID != id {
-			continue
-		}
-		token, hash, err := models.NewOpaqueToken()
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "could not create invitation link")
-			return
-		}
-		invitation.TokenHash = hash
-		updated, err := a.repo.UpdateInvitation(wedding.ID, invitation)
-		if err != nil {
-			writeRepositoryError(w, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, invitationCreated{Invitation: updated, Token: token})
+	// Only a hash of each link is stored, so an existing link cannot be shown again. A new one is
+	// added beside it, and links already sent keep working unless the owner cancels them.
+	token, hash, err := models.NewOpaqueToken()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not create invitation link")
 		return
 	}
-	writeError(w, http.StatusNotFound, "invitation not found")
+	cancelOld := r.URL.Query().Get("cancel_old") == "true"
+	updated, err := a.repo.AddInvitationLink(wedding.ID, r.PathValue("invitationID"), hash, cancelOld, a.now())
+	if err != nil {
+		writeRepositoryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, invitationCreated{Invitation: updated, Token: token})
 }
 
 func (a *API) sendOwnerInvitation(w http.ResponseWriter, r *http.Request) {
@@ -184,7 +178,7 @@ func (a *API) sendOwnerInvitation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "invitation not found")
 		return
 	}
-	if !constantTimeMatch(invitation.TokenHash, models.HashToken(input.Token)) {
+	if _, owner, err := a.repo.InvitationByHash(models.HashToken(input.Token)); err != nil || owner.ID != invitation.ID {
 		writeError(w, http.StatusForbidden, "the supplied token does not match this invitation")
 		return
 	}

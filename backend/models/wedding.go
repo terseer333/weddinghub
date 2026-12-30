@@ -68,7 +68,19 @@ type User struct {
 	// from the configured admin email and never stored on the account, so revoking the setting
 	// takes effect immediately and a database row alone cannot grant administration.
 	IsAdmin bool `json:"is_admin,omitempty"`
+	// AccountType is "couple" for people planning their own wedding, or "planner" for a
+	// professional who creates and manages several client weddings.
+	AccountType string `json:"account_type"`
+	// CompanyName is the planner's business name. It is empty for couples.
+	CompanyName string `json:"company_name,omitempty"`
+	// GoogleID links the account to a Google account. It is only read when an account is created.
+	GoogleID string `json:"-"`
 }
+
+const (
+	AccountCouple  = "couple"
+	AccountPlanner = "planner"
+)
 
 type Admin struct {
 	UserID string `json:"user_id"`

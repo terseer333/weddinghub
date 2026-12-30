@@ -28,6 +28,9 @@ type credentialsRequest struct {
 	Email       string `json:"email"`
 	Password    string `json:"password"`
 	DisplayName string `json:"display_name"`
+	// AccountType and CompanyName are only read at signup.
+	AccountType string `json:"account_type"`
+	CompanyName string `json:"company_name"`
 }
 
 // sessionResponse returns the account and its one-time session token. models.User
@@ -53,6 +56,11 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("password must be at least %d characters", models.MinPasswordLength))
 		return
 	}
+	accountType, companyName, err := accountDetails(input.AccountType, input.CompanyName)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	hash, err := models.HashPassword(input.Password)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not secure this password")
@@ -69,6 +77,7 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) {
 	user, err := a.repo.CreateUser(models.User{
 		ID: userID, Email: email, DisplayName: displayName,
 		Role: models.RoleOwner, PasswordHash: hash, CreatedAt: a.now(),
+		AccountType: accountType, CompanyName: companyName,
 	})
 	if err != nil {
 		if errors.Is(err, repository.ErrConflict) {
@@ -79,6 +88,21 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.issueSession(w, user, http.StatusCreated)
+}
+
+// accountDetails validates the kind of account being created. Only planners have a business name.
+func accountDetails(accountType, companyName string) (string, string, error) {
+	switch strings.TrimSpace(accountType) {
+	case "", models.AccountCouple:
+		return models.AccountCouple, "", nil
+	case models.AccountPlanner:
+		companyName = strings.TrimSpace(companyName)
+		if !ownerTextLength(companyName, 120) {
+			return "", "", errors.New("company_name must be 120 characters or fewer")
+		}
+		return models.AccountPlanner, companyName, nil
+	}
+	return "", "", errors.New("account_type must be couple or planner")
 }
 
 func (a *API) login(w http.ResponseWriter, r *http.Request) {

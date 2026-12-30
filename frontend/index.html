@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="WeddingHub connects wedding administration, personal invitations, and private guest dashboards in one coordinated experience.">
-    <title>WeddingHub · One connected wedding experience</title>
+    <meta name="description" content="Plan your wedding in one place. WeddingHub brings together digital wedding invitations, guest lists and RSVPs, events, photos and shared planning for couples and professional wedding planners.">
+    <title>WeddingHub · Digital wedding invitations, RSVPs and wedding planning</title>
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -24,10 +24,15 @@
             <span>WeddingHub</span>
         </a>
         <div class="public-nav-links">
-            <a href="#platform">Platform</a>
-            <a href="#experience">Experience</a>
-            <a href="/login">Log in</a>
-            <a class="landing-button primary compact" href="/signup">Create your workspace</a>
+            <div class="public-nav-menu" id="public-nav-menu">
+                <a href="#platform">Platform</a>
+                <a href="#experience">Experience</a>
+                <a href="#planners">For planners</a>
+                <a href="#questions">Questions</a>
+                <a href="/login">Log in</a>
+            </div>
+            <a class="landing-button primary compact" href="/signup"><span class="label-long">Create your workspace</span><span class="label-short">Sign up</span></a>
+            <button class="public-nav-toggle" type="button" aria-expanded="false" aria-controls="public-nav-menu" aria-label="Menu"><span aria-hidden="true"></span></button>
         </div>
     </nav>
 
@@ -39,9 +44,10 @@
                 <p class="hero-lead">WeddingHub brings your admin workspace, personal invitations, and private guest dashboards together—so the details you manage become the experience your guests receive.</p>
                 <div class="hero-actions">
                     <a class="landing-button primary" href="/signup">Create your account <span aria-hidden="true">→</span></a>
-                    <a class="landing-button outline" href="/dashboard">Explore the product <span aria-hidden="true">↗</span></a>
+                    <a class="landing-button outline" href="#experience">See how it works <span aria-hidden="true">↓</span></a>
                 </div>
                 <p class="hero-note"><span aria-hidden="true">✓</span> Start with your wedding details and personalize as you go</p>
+                <p class="hero-planner-link">Planning weddings for clients? <a href="#planners">See WeddingHub for planners <span aria-hidden="true">↓</span></a></p>
             </div>
 
             <div class="product-stage" aria-label="WeddingHub admin dashboard and mobile invitation previews">
@@ -116,7 +122,7 @@
                 <span class="feature-number" aria-hidden="true">01</span>
                 <h3>A clear admin workspace</h3>
                 <p>Organize wedding information, events, guests, responses, photos, stories, and announcements in one central view.</p>
-                <a href="/dashboard">View the workspace <span aria-hidden="true">&nbsp;→</span></a>
+                <a href="/signup">Create your workspace <span aria-hidden="true">&nbsp;→</span></a>
             </article>
             <article class="feature-card">
                 <span class="feature-number" aria-hidden="true">02</span>
@@ -166,7 +172,7 @@
                     <small>For wedding admins</small>
                     <h3>See the whole celebration clearly.</h3>
                     <p>Move between guest management, event information, content, announcements, and design without leaving the workspace.</p>
-                    <a class="landing-button light" href="/dashboard">Open product preview <span aria-hidden="true">↗</span></a>
+                    <a class="landing-button light" href="/signup">Create your workspace <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="preview-sheet" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </article>
@@ -181,11 +187,95 @@
         </div>
     </section>
 
+    <section class="landing-section planner-section" id="planners" aria-labelledby="planners-title">
+        <div class="public-shell">
+            <div class="planner-grid">
+                <div class="flow-copy">
+                    <p class="landing-eyebrow">For wedding planners and event companies</p>
+                    <h2 id="planners-title">Your clients’ weddings. All under control.</h2>
+                    <p>Create a wedding for each client and manage all of them from your own account. Your couples don’t need to set anything up.</p>
+                    <ol class="flow-list planner-steps">
+                        <li class="flow-item"><b>1</b><div><strong>Create your planner account</strong><span>Sign up with your name and your business name.</span></div></li>
+                        <li class="flow-item"><b>2</b><div><strong>Add each client’s wedding</strong><span>Enter the couple’s names and wedding date to open their wedding.</span></div></li>
+                        <li class="flow-item"><b>3</b><div><strong>Manage everything yourself</strong><span>Prepare the invitation, guest list, events and tasks for every couple.</span></div></li>
+                    </ol>
+                    <a class="landing-button primary" href="/signup?for=planner">Create a planner account <span aria-hidden="true">→</span></a>
+                </div>
+                <figure class="planner-preview">
+                    <div class="planner-board" role="img" aria-label="Example of a planner’s account showing three client weddings with their dates, guests attending and tasks done">
+                        <div aria-hidden="true">
+                            <div class="planner-board-head"><div><small>Wedding planner</small><h3>Client weddings</h3></div><span class="planner-status done">3 weddings</span></div>
+                            <ul>
+                                <li><span class="planner-initials">A&amp;J</span><div><strong>Amara &amp; Joshua</strong><small>19 Dec · 42 days to go</small></div><div class="planner-count"><strong>64 of 86</strong><small>attending</small></div></li>
+                                <li><span class="planner-initials sage">T&amp;D</span><div><strong>Tola &amp; David</strong><small>16 Jan · 70 days to go</small></div><div class="planner-count"><strong>31 of 120</strong><small>attending</small></div></li>
+                                <li><span class="planner-initials gold">N&amp;E</span><div><strong>Ngozi &amp; Emeka</strong><small>6 Feb · 91 days to go</small></div><div class="planner-count"><strong>3 of 9</strong><small>tasks done</small></div></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <figcaption>An example of a planner’s client weddings</figcaption>
+                </figure>
+            </div>
+            <div class="feature-grid planner-features">
+                <article class="feature-card">
+                    <h3>All your clients together</h3>
+                    <p>See every wedding’s date, guest replies and tasks on one page, then open the one you need.</p>
+                </article>
+                <article class="feature-card">
+                    <h3>Invitations and guests</h3>
+                    <p>Design each couple’s digital invitation, build the guest list and follow the RSVPs.</p>
+                </article>
+                <article class="feature-card">
+                    <h3>Events and tasks</h3>
+                    <p>Plan the schedule for each wedding, add tasks and see what is done.</p>
+                </article>
+                <article class="feature-card">
+                    <h3>Your team and your couple</h3>
+                    <p>Invite staff or the couple to a wedding with a private link, so they can follow the plan and share tasks.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-section questions-section" id="questions" aria-labelledby="questions-title">
+        <div class="questions-grid public-shell">
+            <div class="section-heading">
+                <p class="landing-eyebrow">Common questions</p>
+                <h2 id="questions-title">Good to know before you start.</h2>
+            </div>
+            <div class="questions-list">
+                <details>
+                    <summary>Can I manage my own wedding with WeddingHub?</summary>
+                    <p>Yes. Create an account and add your wedding details. You can then design your digital invitation, manage your guest list and RSVPs, plan your events, share photos and post announcements.</p>
+                </details>
+                <details>
+                    <summary>Can a wedding planning company manage multiple weddings?</summary>
+                    <p>Yes. Create a planner account and add a wedding for each client. You can see them all on one page, and each couple’s guests and details stay separate.</p>
+                </details>
+                <details>
+                    <summary>Does the couple need to create the wedding first?</summary>
+                    <p>No. The planner creates the wedding and manages it from their own account.</p>
+                </details>
+                <details>
+                    <summary>Can the couple follow what their planner is doing?</summary>
+                    <p>Yes. The planner can invite the couple with a private link. They can then see the details, schedule and announcements, and share tasks.</p>
+                </details>
+                <details>
+                    <summary>Can wedding planners work with their employees?</summary>
+                    <p>Yes. Invite each person to a wedding’s planning committee so they can share its tasks. They only see the weddings you invite them to.</p>
+                </details>
+                <details>
+                    <summary>Can guests respond to digital wedding invitations?</summary>
+                    <p>Yes. Each guest opens a personal link to accept or decline. Guests do not need to create an account.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
     <section class="cta-wrap">
         <div class="cta-panel public-shell">
             <div>
                 <h2>Bring every wedding detail into one thoughtful experience.</h2>
-                <p>Create your wedding workspace now, or explore the connected admin experience before you begin.</p>
+                <p>Create your wedding workspace now, or log in to continue where you stopped.</p>
             </div>
             <div class="cta-actions">
                 <a class="landing-button light" href="/signup">Create account</a>
@@ -203,7 +293,8 @@
         </div>
         <nav class="footer-links" aria-label="Footer navigation">
             <a href="#platform">Platform</a>
-            <a href="/dashboard">Product preview</a>
+            <a href="#planners">For planners</a>
+            <a href="#questions">Questions</a>
             <a href="/login">Log in</a>
             <a href="/signup">Sign up</a>
         </nav>

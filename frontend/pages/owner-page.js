@@ -152,7 +152,7 @@
   }
 
   async function cardPreview() {
-    root.innerHTML = `${intro("Invitations", "Preview your invitation", "See the guest-facing card with the design currently saved for your wedding.", '<a class="owner-button" href="/card-studio">← Back to Card Studio</a>')} ${stateMarkup()}<section id="page-main" class="owner-card" hidden><div class="owner-card-head"><div><h2>Guest preview</h2><p>The card uses the saved template and wedding details.</p></div></div><div class="preview-frame"><iframe id="guest-preview" title="Guest invitation card preview" src="about:blank"></iframe></div><div class="owner-form" style="margin-top:18px"><label class="owner-field wide">Guest link to copy or share<select id="preview-invitation" class="owner-control"></select></label><div class="owner-actions wide"><button class="owner-button primary" id="copy-invitation" type="button">Generate & copy guest link</button><button class="owner-button" id="share-invitation" type="button">Share link</button></div><p class="owner-hint wide">For security, invitation links are stored as one-way hashes. Generating a replacement link invalidates the previous link for that guest.</p></div></section>`;
+    root.innerHTML = `${intro("Invitations", "Preview your invitation", "See the guest-facing card with the design currently saved for your wedding.", '<a class="owner-button" href="/card-studio">← Back to Card Studio</a>')} ${stateMarkup()}<section id="page-main" class="owner-card" hidden><div class="owner-card-head"><div><h2>Guest preview</h2><p>The card uses the saved template and wedding details.</p></div></div><div class="preview-frame"><iframe id="guest-preview" title="Guest invitation card preview" src="about:blank"></iframe></div><div class="owner-form" style="margin-top:18px"><label class="owner-field wide">Guest link to copy or share<select id="preview-invitation" class="owner-control"></select></label><div class="owner-actions wide"><button class="owner-button primary" id="copy-invitation" type="button">Copy guest link</button><button class="owner-button" id="share-invitation" type="button">Share link</button></div><p class="owner-hint wide">Every guest has their own private link. Links you already sent keep working.</p></div></section>`;
     setState("loading");
     try {
       const data = await owner.loadWorkspace();
@@ -175,21 +175,21 @@
         return url;
       }
       document.getElementById("copy-invitation").addEventListener("click", async () => {
-        try { const url = await guestURL(); await navigator.clipboard.writeText(url); owner.toast("A new guest link was copied."); }
+        try { const url = await guestURL(); await navigator.clipboard.writeText(url); owner.toast("Guest link copied."); }
         catch (error) { owner.toast(error.message || "Could not create the guest link.", "error"); }
       });
       document.getElementById("share-invitation").addEventListener("click", async () => {
         try {
           const url = await guestURL();
           if (navigator.share) await navigator.share({ title: "Wedding invitation", url });
-          else { await navigator.clipboard.writeText(url); owner.toast("A new guest link was copied."); }
+          else { await navigator.clipboard.writeText(url); owner.toast("Guest link copied."); }
         } catch (error) { if (error.name !== "AbortError") owner.toast(error.message || "Could not share the guest link.", "error"); }
       });
     } catch (error) { setState("error", error.message || "Could not load invitation preview."); }
   }
 
   async function guestsPage() {
-    root.innerHTML = `${intro("Guests", "Guests & RSVP", "Manage invitations, track responses, and share guest links.", '<button class="owner-button primary" id="add-guest" type="button">Add guest</button>')} ${stateMarkup()}<section id="page-main" hidden><div class="owner-stat-grid" id="guest-stats"></div><article class="owner-card"><div class="owner-card-head"><div><h2>Guest list</h2><p>Search by name or filter by RSVP status.</p></div><div class="owner-actions"><button class="owner-button" id="export-guests" type="button">Export CSV</button></div></div><div class="owner-rsvp"><div class="owner-donut" id="guest-donut"><div><strong id="guest-donut-total">0</strong><small>invited</small></div></div><div class="owner-rsvp-legend"><span>Attending <strong id="guest-attending">0</strong></span><span>Pending <strong id="guest-pending">0</strong></span><span>Declined <strong id="guest-declined">0</strong></span></div></div><div class="owner-tabs" id="guest-filters"><button type="button" data-status="all" aria-pressed="true">All</button><button type="button" data-status="attending" aria-pressed="false">Attending</button><button type="button" data-status="pending" aria-pressed="false">Pending</button><button type="button" data-status="declined" aria-pressed="false">Declined</button></div><div class="owner-list" id="guest-list"></div><div class="owner-empty" id="guest-empty" hidden><strong>No guests yet?</strong>Add your first guest to start collecting RSVPs.</div></article><dialog class="owner-dialog" id="guest-dialog"><form id="guest-form" method="dialog"><div class="owner-card-head"><div><span class="owner-eyebrow">Invitation</span><h2 id="guest-dialog-title">Add guest</h2></div><button class="owner-button" type="button" id="close-guest-dialog">Close</button></div><div class="owner-form"><label class="owner-field">Guest name<input name="guest_name" maxlength="160" required></label><label class="owner-field">Party size<input name="max_party_size" type="number" min="1" max="20" value="1" required></label><label class="owner-field">Email<input name="guest_email" type="email" maxlength="254"></label><label class="owner-field">Phone<input name="guest_phone" type="tel" maxlength="40"></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save guest</button></div></div></form></dialog><section class="owner-card" id="guest-link-card" hidden><div class="owner-card-head"><div><h2>Guest invitation link</h2><p>This link is shown once when created. You can generate a replacement from the guest row later.</p></div></div><a id="guest-link" class="owner-control" target="_blank" rel="noopener"></a><div class="owner-actions"><button class="owner-button primary" id="copy-new-link" type="button">Copy link</button></div></section></section>`;
+    root.innerHTML = `${intro("Guests", "Guests & RSVP", "Manage invitations, track responses, and share guest links.", '<button class="owner-button primary" id="add-guest" type="button">Add guest</button>')} ${stateMarkup()}<section id="page-main" hidden><div class="owner-stat-grid" id="guest-stats"></div><article class="owner-card"><div class="owner-card-head"><div><h2>Guest list</h2><p>Search by name or filter by RSVP status.</p></div><div class="owner-actions"><button class="owner-button" id="export-guests" type="button">Export CSV</button></div></div><div class="owner-rsvp"><div class="owner-donut" id="guest-donut"><div><strong id="guest-donut-total">0</strong><small>invited</small></div></div><div class="owner-rsvp-legend"><span>Attending <strong id="guest-attending">0</strong></span><span>Pending <strong id="guest-pending">0</strong></span><span>Declined <strong id="guest-declined">0</strong></span></div></div><div class="owner-tabs" id="guest-filters"><button type="button" data-status="all" aria-pressed="true">All</button><button type="button" data-status="attending" aria-pressed="false">Attending</button><button type="button" data-status="pending" aria-pressed="false">Pending</button><button type="button" data-status="declined" aria-pressed="false">Declined</button></div><div class="owner-list" id="guest-list"></div><div class="owner-empty" id="guest-empty" hidden><strong>No guests yet?</strong>Add your first guest to start collecting RSVPs.</div></article><dialog class="owner-dialog" id="guest-dialog"><form id="guest-form" method="dialog"><div class="owner-card-head"><div><span class="owner-eyebrow">Invitation</span><h2 id="guest-dialog-title">Add guest</h2></div><button class="owner-button" type="button" id="close-guest-dialog">Close</button></div><div class="owner-form"><label class="owner-field">Guest name<input name="guest_name" maxlength="160" required></label><label class="owner-field">Party size<input name="max_party_size" type="number" min="1" max="20" value="1" required></label><label class="owner-field">Email<input name="guest_email" type="email" maxlength="254"></label><label class="owner-field">Phone<input name="guest_phone" type="tel" maxlength="40"></label><div class="owner-actions wide"><button class="owner-button primary" type="submit">Save guest</button><button class="owner-button" type="button" id="cancel-guest-links" hidden>Cancel old links</button></div></div></form></dialog><section class="owner-card" id="guest-link-card" hidden><div class="owner-card-head"><div><h2>Guest invitation link</h2><p>Send this private link to your guest. You can copy it again from the guest list whenever you need it.</p></div></div><a id="guest-link" class="owner-control" target="_blank" rel="noopener"></a><div class="owner-actions"><button class="owner-button primary" id="copy-new-link" type="button">Copy link</button></div></section></section>`;
     setState("loading");
     let data;
     const tokens = new Map();
@@ -230,7 +230,7 @@
       document.getElementById("guest-list").innerHTML = visible.map(invitation => {
         const status = stateFor(invitation);
         const party = responseFor(invitation)?.party_size || invitation.max_party_size || 1;
-        return `<article class="owner-row" data-searchable><div class="owner-row-main"><strong>${escape(invitation.guest_name)}</strong><p>${escape(invitation.guest_email || "No email provided")} · Party ${party}</p><small>${escape(invitation.guest_phone || "No phone provided")}</small></div><span class="owner-badge ${escape(status)}">${escape(status.replace("_", " "))}</span><div class="owner-row-actions"><button type="button" data-edit-guest="${escape(invitation.id)}">Edit</button><button type="button" data-copy-guest="${escape(invitation.id)}">Copy link</button>${status === "pending" ? `<button type="button" data-remind-guest="${escape(invitation.id)}">Send reminder</button>` : ""}<button type="button" data-delete-guest="${escape(invitation.id)}">Delete</button></div></article>`;
+        return `<article class="owner-row" data-searchable><div class="owner-row-main"><strong>${escape(invitation.guest_name)}</strong><p>${escape(invitation.guest_email || "No email provided")} · Party ${party}</p><small>${escape(invitation.guest_phone || "No phone provided")}</small>${responseFor(invitation)?.dietary_notes ? `<small>Food needs: ${escape(responseFor(invitation).dietary_notes)}</small>` : ""}</div><span class="owner-badge ${escape(status)}">${escape(status.replace("_", " "))}</span><div class="owner-row-actions"><button type="button" data-edit-guest="${escape(invitation.id)}">Edit</button><button type="button" data-copy-guest="${escape(invitation.id)}">Copy link</button>${status === "pending" ? `<button type="button" data-remind-guest="${escape(invitation.id)}">Send reminder</button>` : ""}<button type="button" data-delete-guest="${escape(invitation.id)}">Delete</button></div></article>`;
       }).join("");
       const none = document.getElementById("guest-empty");
       none.hidden = rows.length > 0;
@@ -264,9 +264,16 @@
       document.getElementById("add-guest").addEventListener("click", () => {
         editing = ""; form.reset(); form.elements.max_party_size.value = 1;
         document.getElementById("guest-dialog-title").textContent = "Add guest";
+        document.getElementById("cancel-guest-links").hidden = true;
         dialog.showModal();
       });
       document.getElementById("close-guest-dialog").addEventListener("click", () => dialog.close());
+      // For a link that reached the wrong person: every earlier link stops and one new link is made.
+      document.getElementById("cancel-guest-links").addEventListener("click", async () => {
+        if (!window.confirm("Stop every link this guest already has? You will need to send them the new one.")) return;
+        try { const link = await owner.api.refreshOwnerInvitationLink(editing, true); tokens.set(editing, link.token); dialog.close(); showGeneratedLink(link.token); owner.toast("Old links are cancelled. Send the new link below."); }
+        catch (error) { owner.toast(error.message || "The old links could not be cancelled.", "error"); }
+      });
       document.getElementById("guest-filters").addEventListener("click", event => {
         const button = event.target.closest("[data-status]"); if (!button) return;
         filter = button.dataset.status;
@@ -306,11 +313,12 @@
             form.elements.guest_phone.value = invitation.guest_phone || "";
             form.elements.max_party_size.value = invitation.max_party_size || 1;
             document.getElementById("guest-dialog-title").textContent = "Edit guest";
+            document.getElementById("cancel-guest-links").hidden = false;
             dialog.showModal();
           } else if (copy) {
             const token = await createFreshLink(copy.dataset.copyGuest);
-            try { await navigator.clipboard.writeText(new URL(`/event?token=${encodeURIComponent(token)}`, WeddingHubAPI.baseURL()).href); owner.toast("A replacement guest link was copied."); }
-            catch (_) { owner.toast("A replacement link is displayed below the guest list."); }
+            try { await navigator.clipboard.writeText(new URL(`/event?token=${encodeURIComponent(token)}`, WeddingHubAPI.baseURL()).href); owner.toast("Guest link copied."); }
+            catch (_) { owner.toast("The guest link is shown below the guest list."); }
           } else if (remind) {
             const id = remind.dataset.remindGuest;
             let token = tokens.get(id);
@@ -328,7 +336,7 @@
       });
       document.getElementById("export-guests").addEventListener("click", () => {
         const cell = value => { let text = String(value ?? ""); if (/^[=+@-]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
-        const csv = [["Name", "Email", "Phone", "Party size", "RSVP"], ...guests().map(item => [item.guest_name, item.guest_email, item.guest_phone, item.max_party_size, stateFor(item)])].map(row => row.map(cell).join(",")).join("\r\n");
+        const csv = [["Name", "Email", "Phone", "Party size", "RSVP", "Food needs"], ...guests().map(item => [item.guest_name, item.guest_email, item.guest_phone, stateFor(item) === "attending" ? responseFor(item).party_size : item.max_party_size, stateFor(item), responseFor(item)?.dietary_notes])].map(row => row.map(cell).join(",")).join("\r\n");
         const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "wedding-guests.csv"; link.click(); URL.revokeObjectURL(link.href);
       });
     } catch (error) { setState("error", error.message || "Could not load guests."); }

@@ -26,6 +26,8 @@ The API creates every table itself on first start (embedded migrations).
 | `WEDDINGHUB_ALLOWED_ORIGINS` | `https://<project>.vercel.app` |
 | `WEDDINGHUB_PUBLIC_BASE_URL` | `https://<project>.vercel.app` |
 | `APP_BASE_URL` | `https://<project>.vercel.app` |
+| `WEDDINGHUB_GOOGLE_CLIENT_ID` | optional; turns on Google sign-in (see `docs/GOOGLE_SIGN_IN.md`) |
+| `WEDDINGHUB_GOOGLE_CLIENT_SECRET` | optional; the matching Google client secret |
 | `WEDDINGHUB_ADMIN_EMAIL` | your admin email |
 | `WEDDINGHUB_ADMIN_PASSWORD_HASH` | output of `cd backend && go run ./cmd/admin-hash` |
 | `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | only if you use password-reset email |

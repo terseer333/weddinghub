@@ -28,10 +28,17 @@ type Repository interface {
 	// IsWeddingAdmin reports whether an account administers the wedding. Session-based
 	// administration relies on this so an owner never depends on a browser-local token.
 	IsWeddingAdmin(weddingID, userID string) bool
+	// UserByGoogleID finds the account a Google identity signs in to.
+	UserByGoogleID(googleID string) (models.User, error)
+	// LinkGoogle connects a Google identity to an account that has none yet.
+	LinkGoogle(userID, googleID string) error
 	// WeddingsForUser returns the weddings an account administers.
 	WeddingsForUser(userID string) []models.Wedding
 	AddInvitation(weddingID string, invitation models.Invitation) (models.Invitation, error)
 	UpdateInvitation(weddingID string, invitation models.Invitation) (models.Invitation, error)
+	// AddInvitationLink gives an invitation a new link. Links already sent keep working unless
+	// cancelOld is set, which is how an owner cuts off a link that reached the wrong person.
+	AddInvitationLink(weddingID, invitationID, hash string, cancelOld bool, at time.Time) (models.Invitation, error)
 	DeleteInvitation(weddingID, invitationID string) error
 	InvitationByHash(hash string) (models.Wedding, models.Invitation, error)
 	RespondToInvitation(hash string, status models.InvitationStatus, at time.Time) (models.Wedding, models.Invitation, error)
@@ -82,6 +89,15 @@ type Repository interface {
 	SetUserStatus(id, status string) (models.User, error)
 	DeleteUser(id string) error
 	SetUserPasswordHash(id, hash string) error
+	// Self-service account management.
+	UpdateAccount(id, displayName, accountType, companyName string) error
+	// SetUserEmail changes the sign-in address and cancels reset links sent to the old one.
+	SetUserEmail(id, email string) error
+	UnlinkGoogle(id string) error
+	// DeleteOtherSessions signs an account out everywhere except the session kept.
+	DeleteOtherSessions(id, keepHash string) error
+	// DeleteAccount removes an account and every wedding that nobody else manages.
+	DeleteAccount(id string) error
 	EnsurePlatformAdmin(email, hash string, now time.Time) error
 	PlatformStats(adminEmail string, now time.Time) (PlatformStats, error)
 }

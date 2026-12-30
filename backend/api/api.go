@@ -39,6 +39,8 @@ type API struct {
 	userLoginGuard *loginGuard
 	passwordMailer mailer.PasswordMailer
 	resetLimiter   *passwordResetLimiter
+	// google is nil until Google sign-in is configured.
+	google *googleSignIn
 }
 
 func New(repo repository.Repository) http.Handler {
@@ -73,6 +75,11 @@ func NewWithPasswordMailer(repo repository.Repository, passwordMailer mailer.Pas
 }
 
 func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback bool, sender delivery.Sender, passwordMailer mailer.PasswordMailer) http.Handler {
+	// Without email settings mailer.FromEnv returns a nil *Brevo, which is not a nil interface and
+	// would crash on first use.
+	if brevo, ok := passwordMailer.(*mailer.Brevo); ok && brevo == nil {
+		passwordMailer = nil
+	}
 	a := &API{
 		repo:           repo,
 		sender:         sender,
@@ -82,15 +89,27 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 		userLoginGuard: newLoginGuard(),
 		passwordMailer: passwordMailer,
 		resetLimiter:   newPasswordResetLimiter(),
+		google:         googleFromEnv(),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.health)
 	mux.HandleFunc("POST /api/auth/signup", a.signup)
 	mux.HandleFunc("POST /api/auth/login", a.login)
+	mux.HandleFunc("GET /api/auth/providers", a.authProviders)
+	mux.HandleFunc("POST /api/auth/google", a.googleAuth)
+	mux.HandleFunc("POST /api/auth/google/finish", a.finishGoogleAuth)
 	mux.HandleFunc("POST /api/auth/forgot-password", a.forgotPassword)
 	mux.HandleFunc("POST /api/auth/reset-password", a.resetPassword)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
 	mux.HandleFunc("GET /api/auth/me", a.currentUser)
+	mux.HandleFunc("GET /api/account", a.getAccount)
+	mux.HandleFunc("PUT /api/account", a.updateAccount)
+	mux.HandleFunc("DELETE /api/account", a.deleteAccount)
+	mux.HandleFunc("PUT /api/account/email", a.updateAccountEmail)
+	mux.HandleFunc("PUT /api/account/password", a.updateAccountPassword)
+	mux.HandleFunc("POST /api/account/sign-out-others", a.signOutOthers)
+	mux.HandleFunc("POST /api/account/google", a.connectGoogle)
+	mux.HandleFunc("DELETE /api/account/google", a.disconnectGoogle)
 	mux.HandleFunc("GET /api/dashboard", a.dashboard)
 	mux.HandleFunc("GET /api/owner/workspace", a.ownerWorkspace)
 	mux.HandleFunc("PUT /api/owner/workspace", a.updateOwnerWorkspace)
@@ -99,6 +118,9 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 	mux.HandleFunc("DELETE /api/owner/invitations/{invitationID}", a.deleteOwnerInvitation)
 	mux.HandleFunc("POST /api/owner/invitations/{invitationID}/refresh-link", a.refreshOwnerInvitationLink)
 	mux.HandleFunc("POST /api/owner/invitations/{invitationID}/send", a.sendOwnerInvitation)
+	mux.HandleFunc("POST /api/owner/photos", a.saveOwnerPhoto)
+	mux.HandleFunc("PATCH /api/owner/photos/{photoID}", a.setOwnerPhotoStatus)
+	mux.HandleFunc("DELETE /api/owner/photos/{photoID}", a.deleteOwnerPhoto)
 	mux.HandleFunc("POST /api/owner/tasks", a.createOwnerTask)
 	mux.HandleFunc("PUT /api/owner/tasks/{taskID}", a.updateOwnerTask)
 	mux.HandleFunc("DELETE /api/owner/tasks/{taskID}", a.deleteOwnerTask)
@@ -227,6 +249,14 @@ type weddingSummary struct {
 	PartnerTwo string                   `json:"partner_two"`
 	Date       *time.Time               `json:"date,omitempty"`
 	Status     models.PublicationStatus `json:"status"`
+	// Progress lets a planner compare client weddings without opening each one.
+	Guests         int `json:"guests"`
+	Attending      int `json:"attending"`
+	Pending        int `json:"pending"`
+	TasksDone      int `json:"tasks_done"`
+	TasksTotal     int `json:"tasks_total"`
+	SetupPercent   int `json:"setup_percent"`
+	UnreadMessages int `json:"unread_messages"`
 }
 
 // myWeddings lists the weddings the signed-in account administers, so a browser can adopt
@@ -239,9 +269,13 @@ func (a *API) myWeddings(w http.ResponseWriter, r *http.Request) {
 	weddings := a.repo.WeddingsForUser(user.ID)
 	out := make([]weddingSummary, 0, len(weddings))
 	for _, wedding := range weddings {
+		progress := buildDashboard(user, wedding, a.now())
 		out = append(out, weddingSummary{
 			ID: wedding.ID, Slug: wedding.Slug, Title: wedding.Title,
 			PartnerOne: wedding.PartnerOne, PartnerTwo: wedding.PartnerTwo, Date: wedding.Date, Status: wedding.Status,
+			Guests: progress.Guests.Total, Attending: progress.Guests.Attending, Pending: progress.Guests.Pending,
+			TasksDone: progress.Committee.TasksDone, TasksTotal: progress.Committee.TasksTotal,
+			SetupPercent: progress.Setup.Percent, UnreadMessages: progress.UnreadMessages,
 		})
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -433,7 +467,7 @@ func (a *API) sendInvitation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "resource not found")
 		return
 	}
-	if !constantTimeMatch(invitation.TokenHash, models.HashToken(input.Token)) {
+	if _, owner, err := a.repo.InvitationByHash(models.HashToken(input.Token)); err != nil || owner.ID != invitation.ID {
 		writeError(w, http.StatusForbidden, "the supplied token does not match this invitation")
 		return
 	}
@@ -1734,10 +1768,10 @@ func loopbackOrigin(origin string) bool {
 func corsMiddleware(allowedOrigins map[string]struct{}, allowLoopback bool, next http.Handler) http.Handler {
 	const (
 		allowedMethods = "GET, POST, PUT, PATCH, DELETE"
-		allowedHeaders = "Accept, Authorization, Content-Type"
+		allowedHeaders = "Accept, Authorization, Content-Type, " + weddingHeader
 	)
 	methods := map[string]bool{http.MethodGet: true, http.MethodPost: true, http.MethodPut: true, http.MethodPatch: true, http.MethodDelete: true}
-	requestHeaders := map[string]bool{"accept": true, "authorization": true, "content-type": true}
+	requestHeaders := map[string]bool{"accept": true, "authorization": true, "content-type": true, strings.ToLower(weddingHeader): true}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")

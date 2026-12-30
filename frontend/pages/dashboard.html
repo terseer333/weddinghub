@@ -15,6 +15,7 @@
 <body data-page="dashboard">
   <div id="app-shell"></div>
   <template id="page-template">
+        <p class="owner-state error" id="dashboard-error" role="alert" hidden></p>
         <section class="welcome">
           <div>
             <span class="eyebrow" id="today-date"></span>
@@ -23,7 +24,7 @@
           </div>
           <div class="welcome-actions">
             <a class="button button-secondary" href="/preview-card" style="text-decoration:none"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg>Preview card</a>
-            <button class="button button-primary" id="share-btn"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Share invitation</button>
+            <a class="button button-primary" href="/guests" style="text-decoration:none"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Share invitations</a>
           </div>
         </section>
 
@@ -49,9 +50,9 @@
         <div class="stat-note gold" id="stat-pending-note"></div>
       </section>
       <section class="card stat-card">
-        <div class="stat-label">Invitation views</div>
-        <div class="stat-bottom"><div class="stat-value" id="stat-views">0</div></div>
-        <div class="stat-note" id="stat-views-note"></div>
+        <div class="stat-label">Guest messages</div>
+        <div class="stat-bottom"><div class="stat-value" id="stat-messages">0</div></div>
+        <div class="stat-note" id="stat-messages-note"></div>
       </section>
       <section class="card stat-card">
         <div class="stat-label">Committee</div>
@@ -69,7 +70,7 @@
             <div class="progress-track" id="setup-track"><span></span></div>
           </div>
           <div class="setup-steps" id="setup-steps"></div>
-          <a class="button button-primary" href="/wedding-info" style="text-decoration:none">Continue setup<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="button button-primary" href="/wedding-info" id="setup-continue" style="text-decoration:none">Continue setup<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </section>
 
         <div class="dashboard-grid">

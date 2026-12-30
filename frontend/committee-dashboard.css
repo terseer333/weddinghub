@@ -260,3 +260,6 @@ html, body { max-width: 100%; }
 @media (min-width: 1800px) {
   .committee-info { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Keep Send clear of the floating theme button. */
+.committee-chat-composer { padding-right: 3.4rem; }

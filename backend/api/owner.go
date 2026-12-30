@@ -8,10 +8,28 @@ import (
 	"weddinghub/backend/repository"
 )
 
+// weddingHeader names the wedding a planner is working on. Accounts with one wedding never need it.
+const weddingHeader = "X-Wedding-ID"
+
+// ownerWedding resolves the wedding an owner request is about: the one named by X-Wedding-ID, or
+// the account's first wedding when the header is absent. A wedding the account does not administer
+// is refused rather than replaced, so an edit can never land on a different couple's wedding.
 func (a *API) ownerWedding(w http.ResponseWriter, r *http.Request) (models.User, models.Wedding, bool) {
 	user, ok := a.requireUser(w, r)
 	if !ok {
 		return models.User{}, models.Wedding{}, false
+	}
+	if selected := strings.TrimSpace(r.Header.Get(weddingHeader)); selected != "" {
+		if !a.repo.IsWeddingAdmin(selected, user.ID) {
+			writeError(w, http.StatusForbidden, "this account does not manage that wedding")
+			return models.User{}, models.Wedding{}, false
+		}
+		wedding, err := a.repo.GetWedding(selected)
+		if err != nil {
+			writeRepositoryError(w, err)
+			return models.User{}, models.Wedding{}, false
+		}
+		return user, wedding, true
 	}
 	weddings := a.repo.WeddingsForUser(user.ID)
 	if len(weddings) == 0 {
@@ -74,13 +92,19 @@ func (a *API) ownerWorkspace(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) updateOwnerWorkspace(w http.ResponseWriter, r *http.Request) {
-	_, current, ok := a.ownerWedding(w, r)
+	user, current, ok := a.ownerWedding(w, r)
 	if !ok {
 		return
 	}
 	var input models.Wedding
 	if err := decodeJSON(w, r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	// A planner may have two weddings open in different tabs. Details loaded from one of their
+	// weddings must not overwrite another.
+	if input.ID != "" && input.ID != current.ID && a.repo.IsWeddingAdmin(input.ID, user.ID) {
+		writeError(w, http.StatusConflict, "these details belong to a different wedding; reload the page and try again")
 		return
 	}
 	input.ID = current.ID

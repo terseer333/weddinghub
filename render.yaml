@@ -10,3 +10,7 @@ services:
         value: ../dist
       - key: WEDDINGHUB_ALLOWED_ORIGINS
         value: https://weddinghub.onrender.com
+      - key: WEDDINGHUB_GOOGLE_CLIENT_ID
+        sync: false
+      - key: WEDDINGHUB_GOOGLE_CLIENT_SECRET
+        sync: false

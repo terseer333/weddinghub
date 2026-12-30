@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Finish signing in to WeddingHub with Google.">
+    <title>Google sign-in · WeddingHub</title>
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-48.png">
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+    <meta name="theme-color" content="#59273a">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="../weddinghub.css">
+    <link rel="stylesheet" href="../landing.css">
+<link rel="stylesheet" href="../theme.css"><script src="../theme.js"></script></head>
+<body class="auth-page" data-auth-page="google">
+<a class="skip-link" href="#google-title">Skip to content</a>
+<main class="auth-layout">
+    <section class="auth-intro">
+        <a class="public-brand" href="/" aria-label="WeddingHub home">
+            <span class="brand-mark" aria-hidden="true">W</span>
+            <span>WeddingHub</span>
+        </a>
+        <div class="auth-intro-copy">
+            <p class="landing-eyebrow">Google sign-in</p>
+            <h2>Almost there.</h2>
+            <p>WeddingHub only receives your name, email address and profile basics from Google. It never sees your Google password.</p>
+        </div>
+        <p class="auth-legal">Your wedding plans stay yours</p>
+    </section>
+
+    <section class="auth-main" aria-labelledby="google-title">
+        <div class="auth-card">
+            <a class="auth-back" href="/login"><span aria-hidden="true">←</span> Back to login</a>
+            <p class="landing-eyebrow" id="google-email">Google sign-in</p>
+            <h1 id="google-title" tabindex="-1">Signing you in</h1>
+            <p class="auth-subtitle" id="google-subtitle">This takes a moment. Please keep this page open.</p>
+
+            <form class="auth-form" id="google-account-form" hidden>
+                <fieldset class="account-choice">
+                    <legend>Who is this account for?</legend>
+                    <label><input type="radio" name="accountType" value="couple" checked><span><strong>I’m getting married</strong><small>Plan my own wedding</small></span></label>
+                    <label><input type="radio" name="accountType" value="planner"><span><strong>I’m a wedding planner</strong><small>Manage my clients’ weddings</small></span></label>
+                </fieldset>
+                <div class="field" data-account="planner" hidden>
+                    <label for="company-name">Business name (optional)</label>
+                    <input id="company-name" name="companyName" type="text" autocomplete="organization" placeholder="Your company or trading name" maxlength="120" disabled>
+                </div>
+                <button class="auth-submit" type="submit">Create account</button>
+            </form>
+
+            <form class="auth-form" id="google-password-form" hidden>
+                <div class="field">
+                    <label for="password">WeddingHub password</label>
+                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                </div>
+                <p class="auth-switch auth-forgot-link"><a href="/forgot-password">Forgot password?</a></p>
+                <button class="auth-submit" type="submit">Connect and log in</button>
+            </form>
+
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+            <p class="auth-switch" id="google-retry" hidden><a href="/login">Go to login</a> or <a href="/signup">create an account</a></p>
+        </div>
+    </section>
+</main>
+<script src="../app.js"></script>
+<script src="../api-client.js"></script>
+<script src="../auth.js"></script>
+<script src="../google-callback.js"></script>
+</body>
+</html>

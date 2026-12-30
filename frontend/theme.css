@@ -176,7 +176,6 @@ html[data-theme="dark"] .window-bar i { background: #3a4d43; }
 html[data-theme="dark"] .landing-button.outline { color: var(--dk-text); border-color: var(--dk-line); }
 html[data-theme="dark"] .landing-button.light { background: var(--dk-surface-2); color: var(--dk-text); }
 html[data-theme="dark"] .hero-note span { background: var(--dk-gold); color: #1a1a1a; }
-html[data-theme="dark"] .local-notice { background: var(--dk-surface-2); border-color: var(--dk-line); color: var(--dk-muted); }
 html[data-theme="dark"] .auth-card { background: var(--dk-surface); border-color: var(--dk-line); color: var(--dk-text); }
 html[data-theme="dark"] .auth-intro { background: #0e1512; }
 html[data-theme="dark"] .auth-subtitle,

@@ -43,3 +43,26 @@
 .countdown-grid div:nth-child(odd){border-left:0}
 .countdown-today{font-size:var(--text-6xl)}
 }
+
+/* Update my RSVP */
+.reply-dialog { width: min(460px, calc(100vw - 28px)); padding: 0; border: 0; border-radius: 16px; background: #fffdf8; color: #2b332d; box-shadow: 0 24px 80px rgba(0, 0, 0, .3); }
+.reply-dialog::backdrop { background: rgba(20, 28, 23, .6); }
+.reply-dialog form { padding: 26px; display: grid; gap: 18px; font-size: 16px; }
+.reply-dialog h2 { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 400; }
+.reply-dialog fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+.reply-dialog legend { margin-bottom: 10px; font-weight: 600; }
+.reply-dialog fieldset label { padding: 12px 14px; border: 1px solid #d8d2c6; border-radius: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.reply-dialog fieldset input { width: 18px; height: 18px; accent-color: #2d4a3b; }
+.reply-dialog [data-coming] { display: grid; gap: 16px; }
+.reply-dialog [data-coming][hidden] { display: none; }
+.reply-dialog [data-coming] label { display: grid; gap: 7px; font-weight: 600; }
+.reply-dialog select, .reply-dialog [name="diet"] { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #d8d2c6; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+.reply-dialog [role="alert"] { margin: 0; color: #8f3d36; }
+.reply-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.reply-actions button { min-height: 46px; padding: 0 20px; border: 1px solid #2d4a3b; border-radius: 10px; background: #2d4a3b; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.reply-actions [data-close] { background: transparent; color: #2d4a3b; }
+html[data-theme="dark"] .reply-dialog { background: #16241e; color: #f4efe6; }
+html[data-theme="dark"] .reply-dialog select, html[data-theme="dark"] .reply-dialog [name="diet"] { border-color: #3c4d44; background: #1d2e26; }
+html[data-theme="dark"] .reply-dialog fieldset label { border-color: #3c4d44; }
+html[data-theme="dark"] .reply-actions [data-close] { color: #f4efe6; }
+html[data-theme="dark"] .reply-dialog [role="alert"] { color: #e7a49b; }

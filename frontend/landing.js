@@ -18,18 +18,40 @@
     let signedIn = false;
     try { signedIn = Boolean(localStorage.getItem("weddinghub_session_token")); } catch (_) {}
     if (!signedIn) return;
-    document.querySelectorAll('a[href="/signup"]').forEach(link => {
+    document.querySelectorAll('a[href^="/signup"]').forEach(link => {
       link.href = "/dashboard";
-      link.textContent = "Open your dashboard";
+      link.textContent = link.classList.contains("compact") ? "Dashboard" : "Open your dashboard";
     });
     // A login link beside a converted signup link would just repeat it, so it is hidden.
     document.querySelectorAll('a[href="/login"]').forEach(link => {
-      if (link.parentElement && link.parentElement.querySelector('a[href="/dashboard"]')) link.hidden = true;
+      const group = link.closest(".public-nav-links") || link.parentElement;
+      if (group && group.querySelector('a[href="/dashboard"]')) link.hidden = true;
       else { link.href = "/dashboard"; link.textContent = "Open your dashboard"; }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showSignedIn);
   else showSignedIn();
+
+  // On small screens the navigation links open from a menu button.
+  function setUpMenu() {
+    const toggle = document.querySelector(".public-nav-toggle");
+    const menu = document.getElementById("public-nav-menu");
+    if (!toggle || !menu) return;
+    const setOpen = open => {
+      menu.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.addEventListener("click", () => setOpen(!menu.classList.contains("is-open")));
+    menu.addEventListener("click", event => { if (event.target.closest("a")) setOpen(false); });
+    document.addEventListener("click", event => {
+      if (!toggle.contains(event.target) && !menu.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && menu.classList.contains("is-open")) { setOpen(false); toggle.focus(); }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUpMenu);
+  else setUpMenu();
 
   const reduceMotion = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches

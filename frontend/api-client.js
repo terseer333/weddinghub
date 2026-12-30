@@ -3,6 +3,8 @@
   const API_ID_KEY = "weddinghub_api_wedding_id";
   const ADMIN_TOKEN_KEY = "weddinghub_admin_token";
   const SESSION_KEY = "weddinghub_session_token";
+  const ACCOUNT_KEY = "weddinghub_account_type";
+  const PLANNER_WEDDING_KEY = "weddinghub_planner_wedding";
   const LOOPBACK_HOST = /^(localhost|0\.0\.0\.0|::1|\[::1\]|127(?:\.\d{1,3}){3})$/i;
   const baseURL = () => {
       const configured = localStorage.getItem(API_URL_KEY) || window.WEDDINGHUB_API_URL;
@@ -71,6 +73,7 @@
   async function request(path, options = {}) {
     const endpoint = baseURL();
     if (!endpoint) throw new Error("No API URL is configured for this page. Open WeddingHub through its server, or set an API URL in Settings.");
+    if (/^\/api\/(owner\/|dashboard$)/.test(path)) options = { ...options, headers: { ...weddingHeader(), ...(options.headers || {}) } };
     let response;
     try {
       response = await fetch(endpoint + path, {
@@ -97,9 +100,48 @@
     if (!response.ok) {
       const error = new Error(body?.error || `API request failed (${response.status})`);
       error.status = response.status;
+      if (response.status === 403 && response.url.includes("/api/owner/") && isPlanner()) closeWedding();
       throw error;
     }
     return body;
+  }
+
+  // A planner manages several client weddings, so every page works on the wedding chosen on
+  // /weddings. The choice is read once per page load and kept per tab, so choosing another
+  // wedding in a second tab never redirects edits already open in the first.
+  const read = (store, key) => { try { return store.getItem(key) || ""; } catch (_) { return ""; } };
+  const isPlanner = () => read(localStorage, ACCOUNT_KEY) === "planner";
+  let plannerWedding = read(sessionStorage, PLANNER_WEDDING_KEY) || read(localStorage, PLANNER_WEDDING_KEY);
+  if (plannerWedding && isPlanner()) sessionStorage.setItem(PLANNER_WEDDING_KEY, plannerWedding);
+  function selectedWedding() { return isPlanner() ? plannerWedding : ""; }
+  function weddingHeader() { const id = selectedWedding(); return id ? { "X-Wedding-ID": id } : {}; }
+  function currentWeddingID() { return isPlanner() ? plannerWedding : localStorage.getItem(API_ID_KEY); }
+  function rememberWeddingID(id) { if (isPlanner()) selectWedding(id); else localStorage.setItem(API_ID_KEY, id); }
+  function forgetWeddingID() { if (isPlanner()) forgetSelection(); else localStorage.removeItem(API_ID_KEY); }
+  function selectWedding(id) {
+    plannerWedding = id;
+    sessionStorage.setItem(PLANNER_WEDDING_KEY, id);
+    localStorage.setItem(PLANNER_WEDDING_KEY, id);
+  }
+  function forgetSelection() {
+    plannerWedding = "";
+    sessionStorage.removeItem(PLANNER_WEDDING_KEY);
+    localStorage.removeItem(PLANNER_WEDDING_KEY);
+  }
+  function closeWedding() { forgetSelection(); location.replace("/weddings"); }
+  // Remembers what kind of account is signed in. Returns true when it changed.
+  function rememberAccount(user) {
+    const type = user && user.account_type === "planner" ? "planner" : "couple";
+    const changed = (read(localStorage, ACCOUNT_KEY) || "couple") !== type;
+    localStorage.setItem(ACCOUNT_KEY, type);
+    return changed;
+  }
+  // Clears another account's wedding from this browser before someone else starts working in it.
+  function clearWorkspace() {
+    forgetSelection();
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    localStorage.removeItem(API_ID_KEY);
+    if (window.WeddingHub) window.WeddingHub.resetData();
   }
 
   // requireAPI verifies the backend is reachable before a page renders or acts. It
@@ -117,19 +159,47 @@
   // deliberately kept separate from the wedding admin capability token.
   function sessionToken() { return localStorage.getItem(SESSION_KEY) || ""; }
   function storeSession(token) { if (token) localStorage.setItem(SESSION_KEY, token); }
-  function clearSession() { localStorage.removeItem(SESSION_KEY); }
+  function clearSession() {
+    // A planner's client details must not be left behind for the next person on this browser.
+    if (isPlanner()) clearWorkspace();
+    localStorage.removeItem(ACCOUNT_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  }
   function sessionHeader() { const value = sessionToken(); return value ? { Authorization: `Bearer ${value}` } : {}; }
 
-  async function signup(credentials) {
-    const response = await request("/api/auth/signup", { method: "POST", body: JSON.stringify(credentials) });
-    storeSession(response && response.session_token);
+  // Every way of signing in answers with a session, except a Google sign-in that still needs an
+  // answer from the visitor.
+  async function signIn(path, details) {
+    const response = await request(path, { method: "POST", body: JSON.stringify(details) });
+    if (!response || !response.session_token) return response;
+    storeSession(response.session_token);
+    rememberAccount(response.user);
+    if (isPlanner()) clearWorkspace();
     return response;
   }
+  async function signup(credentials) { return signIn("/api/auth/signup", credentials); }
+  async function login(credentials) { return signIn("/api/auth/login", credentials); }
+  async function google(details) { return signIn("/api/auth/google", details); }
+  async function finishGoogle(details) { return signIn("/api/auth/google/finish", details); }
+  async function authProviders() { return request("/api/auth/providers"); }
 
-  async function login(credentials) {
-    const response = await request("/api/auth/login", { method: "POST", body: JSON.stringify(credentials) });
-    storeSession(response && response.session_token);
-    return response;
+  // Lists the weddings this account manages, with each one's progress.
+  async function myWeddings() { return request("/api/weddings/mine", { headers: sessionHeader() }); }
+
+  // Creates a client's wedding for the signed-in planner. The account itself manages the wedding,
+  // so the one-time admin token is not kept. A repeated pair of names gets a unique address.
+  async function addClientWedding({ partnerOne, partnerTwo, date }) {
+    const blank = JSON.parse(JSON.stringify(window.WeddingHub.resetData()));
+    const base = weddingSlug(partnerOne, partnerTwo) || "wedding";
+    Object.assign(blank.wedding, { brideName: partnerOne, groomName: partnerTwo, date: date ? `${date}T10:00:00` : "",
+      message: `${partnerOne} & ${partnerTwo} invite you to share in the joy of their wedding celebration.` });
+    for (let attempt = 0; ; attempt++) {
+      blank.wedding.slug = attempt ? `${base}-${Math.random().toString(36).slice(2, 7)}` : base;
+      try {
+        const created = await request("/api/weddings", { method: "POST", headers: sessionHeader(), body: JSON.stringify(toAPI(blank)) });
+        return created.wedding;
+      } catch (error) { if (error.status !== 409 || attempt >= 3) throw error; }
+    }
   }
 
   async function forgotPassword(email) {
@@ -216,7 +286,14 @@
   }
 
   function mergeAPI(data, source) {
-    const w = source.wedding || source;
+    // The committee view sends its shared lists beside the wedding rather than inside it.
+    const shared = {};
+    if (source.wedding && source.actor) {
+      ["planning_tasks", "committee_members", "announcements"].forEach(key => { if (Array.isArray(source[key])) shared[key] = source[key]; });
+    }
+    const w = source.wedding ? { ...source.wedding, ...shared } : source;
+    // Blank fields keep the working copy's value, so a planner's copy starts clean for each wedding.
+    if (isPlanner() && w.id && data.wedding?.id !== w.id) data = window.WeddingHub.resetData();
     if (source.profile) data.myProfile = normalizeProfile(source.profile);
     if (Array.isArray(source.profiles)) data.profiles = source.profiles.map(normalizeProfile);
     data.wedding = { ...data.wedding, id: w.id, slug: w.slug, brideName: w.partner_one,
@@ -293,7 +370,7 @@
     if (!working.slug && working.brideName && working.groomName) {
       working.slug = weddingSlug(working.brideName, working.groomName);
     }
-    let weddingID = localStorage.getItem(API_ID_KEY);
+    let weddingID = currentWeddingID();
     const adminHeaders = authHeader();
     if (weddingID && (adminToken() || sessionToken())) {
       try {
@@ -304,12 +381,14 @@
         // start over rather than trapping the page behind a blocking API error.
         if (error.status !== 404 && error.status !== 403) throw error;
         console.info("Stored API wedding is not available to this account; re-bootstrapping.", error);
-        localStorage.removeItem(API_ID_KEY);
+        forgetWeddingID();
         weddingID = null;
       }
     }
     // A signed-in account adopts the wedding it already administers, so signing in again or
     // using a new browser does not need the one-time admin capability token.
+    // A planner chooses or adds a wedding on /weddings; nothing is created on their behalf here.
+    if (isPlanner()) return { data, weddingID: "" };
     let remote = null;
     if (sessionToken()) {
       try {
@@ -341,7 +420,7 @@
       remote = created.wedding;
       createdNow = true;
     }
-    weddingID = remote.id; localStorage.setItem(API_ID_KEY, weddingID);
+    weddingID = remote.id; rememberWeddingID(weddingID);
     // Only a wedding this browser just created receives the working copy's invitations; an
     // adopted wedding already has its own.
     for (const guest of (createdNow ? data.guests : [])) {
@@ -373,14 +452,14 @@
       message: `${partnerOne} & ${partnerTwo} invite you to share in the joy of their wedding celebration.`
     });
     WeddingHub.saveData(data);
-    localStorage.removeItem(API_ID_KEY);
+    forgetWeddingID();
     const linked = await bootstrap(data);
     if (linked && linked.data) WeddingHub.saveData(linked.data);
     return linked;
   }
 
   async function saveWedding(data) {
-    const id = localStorage.getItem(API_ID_KEY);
+    const id = currentWeddingID();
     if (!id) {
       // Nothing can be written without a wedding to write to, so a first save asks bootstrap to
       // resolve one. When even that finds no wedding, say so instead of reporting a sync.
@@ -396,8 +475,37 @@
   async function ownerWorkspace() {
     return request("/api/owner/workspace", { headers: sessionHeader() });
   }
+  // Photos are saved one at a time by the functions below. Sending them all again with every edit
+  // would soon pass the server's request limit; leaving them out keeps them unchanged.
   async function saveOwnerWorkspace(data) {
-    return request("/api/owner/workspace", { method: "PUT", headers: sessionHeader(), body: JSON.stringify(data) });
+    return request("/api/owner/workspace", { method: "PUT", headers: sessionHeader(), body: JSON.stringify({ ...data, photos: undefined }) });
+  }
+  async function saveOwnerPhoto(photo) {
+    return request("/api/owner/photos", { method: "POST", headers: sessionHeader(), body: JSON.stringify(photo) });
+  }
+  async function setOwnerPhotoStatus(id, status) {
+    return request(`/api/owner/photos/${encodeURIComponent(id)}`, { method: "PATCH", headers: sessionHeader(), body: JSON.stringify({ status }) });
+  }
+  async function deleteOwnerPhoto(id) {
+    return request(`/api/owner/photos/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
+  }
+  async function ownerDashboard() { return request("/api/dashboard", { headers: sessionHeader() }); }
+
+  // The signed-in person's own account.
+  const accountRequest = (method, path = "", body) => request(`/api/account${path}`, { method, headers: sessionHeader(), body: body && JSON.stringify(body) });
+  const account = {
+    load: () => accountRequest("GET"),
+    save: details => accountRequest("PUT", "", details),
+    changeEmail: (email, password) => accountRequest("PUT", "/email", { email, password }),
+    changePassword: (current, next) => accountRequest("PUT", "/password", { current_password: current, new_password: next }),
+    signOutOthers: () => accountRequest("POST", "/sign-out-others"),
+    connectGoogle: (pending, password) => accountRequest("POST", "/google", { pending, password }),
+    disconnectGoogle: () => accountRequest("DELETE", "/google"),
+    remove: (email, password) => accountRequest("DELETE", "", { email, password })
+  };
+  async function deleteClientWedding(id) {
+    await request(`/api/weddings/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
+    if (selectedWedding() === id) clearWorkspace();
   }
   async function createOwnerInvitation(invitation) {
     return request("/api/owner/invitations", { method: "POST", headers: sessionHeader(), body: JSON.stringify(invitation) });
@@ -408,8 +516,9 @@
   async function deleteOwnerInvitation(id) {
     return request(`/api/owner/invitations/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
   }
-  async function refreshOwnerInvitationLink(id) {
-    return request(`/api/owner/invitations/${encodeURIComponent(id)}/refresh-link`, { method: "POST", headers: sessionHeader() });
+  // Links already sent keep working, unless cancelOld is true.
+  async function refreshOwnerInvitationLink(id, cancelOld = false) {
+    return request(`/api/owner/invitations/${encodeURIComponent(id)}/refresh-link${cancelOld ? "?cancel_old=true" : ""}`, { method: "POST", headers: sessionHeader() });
   }
   async function sendOwnerInvitation(id, token, channels) {
     return request(`/api/owner/invitations/${encodeURIComponent(id)}/send`, { method: "POST", headers: sessionHeader(), body: JSON.stringify({ token, channels }) });
@@ -452,12 +561,12 @@
     }) });
   }
   async function addGuest(guest) {
-    const id = localStorage.getItem(API_ID_KEY);
+    const id = currentWeddingID();
     if (!id) throw notLinked("This workspace is not linked to your wedding on the server yet, so the invitation was not created. Reload the page to reconnect, then try again.");
     return createInvitation(id, guest);
   }
   async function sendInvitation(weddingID, invitationID, token, channels) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id || !invitationID || !token) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/invitations/${encodeURIComponent(invitationID)}/send`, {
       method: "POST", headers: authHeader(), body: JSON.stringify({ token, channels: channels || [] })
@@ -467,7 +576,7 @@
     const body = decision === "accept" && role ? JSON.stringify({ role }) : undefined;
     return request(`/api/invitations/${encodeURIComponent(token)}/${decision}`, { method: "POST", body });
   }
-  async function updateRSVP(token, status, partySize) { return request(`/api/guest/${encodeURIComponent(token)}/rsvp`, { method: "PUT", body: JSON.stringify({ status, party_size: partySize }) }); }
+  async function updateRSVP(token, status, partySize, dietaryNotes = "") { return request(`/api/guest/${encodeURIComponent(token)}/rsvp`, { method: "PUT", body: JSON.stringify({ status, party_size: partySize, dietary_notes: dietaryNotes }) }); }
   async function invitation(token) { return request(`/api/invitations/${encodeURIComponent(token)}`); }
   async function dashboard(token) { return request(`/api/guest/${encodeURIComponent(token)}/dashboard`); }
   async function sendMessage(token, message) { return request(`/api/guest/${encodeURIComponent(token)}/messages`, { method: "POST", body: JSON.stringify({ message }) }); }
@@ -508,23 +617,23 @@
   async function adminLoginAttempts() { return request("/api/admin/login-attempts", { headers: sessionHeader() }); }
 
   async function adminOverview() {
-    const id = localStorage.getItem(API_ID_KEY);
+    const id = currentWeddingID();
     if (!id || !adminToken()) return null;
     return request(`/api/weddings/${id}/admin/overview`, { headers: authHeader() });
   }
   async function adminRoster() {
-    const id = localStorage.getItem(API_ID_KEY);
+    const id = currentWeddingID();
     if (!id || !adminToken()) return null;
     return request(`/api/weddings/${id}/admin/roster`, { headers: authHeader() });
   }
 
   async function profile(weddingID, token) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/profile`, { headers: authHeader(token || committeeToken()) });
   }
   async function saveProfile(weddingID, payload, token) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/profile`, { method: "PUT", headers: authHeader(token || committeeToken()), body: JSON.stringify(payload) });
   }
@@ -558,43 +667,45 @@
     return request(`/api/weddings/${encodeURIComponent(weddingID)}/committee/announcements/${encodeURIComponent(announcementID)}`, { method: "DELETE", headers: authHeader(token || committeeToken()) });
   }
   async function saveCardConfig(weddingID, config) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/card`, { method: "PUT", headers: authHeader(), body: JSON.stringify(config) });
   }
   async function getCardConfig(weddingID) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/card`);
   }
   async function createCommitteeRole(weddingID, role) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/roles`, { method: "POST", headers: authHeader(), body: JSON.stringify(role) });
   }
   async function deleteCommitteeRole(weddingID, roleID) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/roles/${encodeURIComponent(roleID)}`, { method: "DELETE", headers: authHeader() });
   }
   async function updateCommitteeMember(weddingID, memberID, member) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/members/${encodeURIComponent(memberID)}`, { method: "PUT", headers: authHeader(), body: JSON.stringify(member) });
   }
   async function deleteCommitteeMember(weddingID, memberID) {
-    const id = weddingID || localStorage.getItem(API_ID_KEY);
+    const id = weddingID || currentWeddingID();
     if (!id) return null;
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/members/${encodeURIComponent(memberID)}`, { method: "DELETE", headers: authHeader() });
   }
 
   window.WeddingHubAPI = { baseURL, requireAPI, showFatalError, bootstrap, saveWedding, ownerWorkspace, saveOwnerWorkspace,
+    ownerDashboard, saveOwnerPhoto, setOwnerPhotoStatus, deleteOwnerPhoto, account, deleteClientWedding,
+    isPlanner, selectedWedding, weddingHeader, selectWedding, closeWedding, rememberAccount, myWeddings, addClientWedding,
     createOwnerInvitation, updateOwnerInvitation, deleteOwnerInvitation, refreshOwnerInvitationLink, sendOwnerInvitation,
     createOwnerTask, updateOwnerTask, deleteOwnerTask, setOwnerMessageRead, deleteOwnerMessage,
     createOwnerCommitteeRole, deleteOwnerCommitteeRole, updateOwnerCommitteeMember, deleteOwnerCommitteeMember,
     addGuest, sendInvitation, respond, updateRSVP, invitation, dashboard, sendMessage,
     forgotPassword, resetPassword,
-    signup, login, logout, currentUser, sessionToken, clearSession, startWedding,
+    signup, login, google, finishGoogle, authProviders, clearWorkspace, logout, currentUser, sessionToken, clearSession, startWedding,
     adminLogin, adminLogout, adminMe, adminDashboard, adminUsers, adminSetUserStatus, adminDeleteUser,
     adminWeddings, adminSetWeddingStatus, adminDeleteWedding, adminAuditLogs, adminLoginAttempts,
     adminOverview, adminRoster, committeeDashboard, committeeChat, sendCommitteeMessage, createTask, updateTask, deleteTask,
