@@ -116,7 +116,6 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 	result.Committee.Members = make([]dashboardMember, 0)
 	result.Setup.Done = make([]string, 0)
 	result.ShareURL = ""
-	result.StoryImage = "/assets/wedding-bg.jpg"
 
 	guestInvitations := make(map[string]models.Invitation)
 	rsvpByInvitation := make(map[string]models.RSVP)
@@ -249,7 +248,7 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 	}
 	photoImageFound := false
 	for _, photo := range wedding.Photos {
-		if photo.URL != "" {
+		if photo.URL != "" && photo.Status == models.StatusPublished {
 			result.StoryImage = photo.URL
 			photoImageFound = true
 			break

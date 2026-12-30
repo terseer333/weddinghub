@@ -103,7 +103,7 @@
 
   // The couple sees the photos they have published, or a story picture when there are none.
   function renderPhotos(published, storyImage) {
-    const photos = published.length ? published : storyImage && storyImage !== "/assets/wedding-bg.jpg" ? [{ url: storyImage, caption: "Our story" }] : [];
+    const photos = published.length ? published : storyImage ? [{ url: storyImage, caption: "Our story" }] : [];
     window.WeddingHubPhotos.mount($("story-photos"), photos, {
       onEmpty: () => { $("story-photos").innerHTML = '<a class="story-empty" href="/story"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><strong>Add your first photo</strong><span>Your published photos will play here as a slideshow.</span></a>'; }
     });

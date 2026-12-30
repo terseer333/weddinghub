@@ -77,6 +77,9 @@ html[data-theme="dark"] .reply-dialog [role="alert"] { color: #e7a49b; }
 .has-photo .guest-welcome h1{max-width:100%}
 .has-photo .guest-welcome h1 b{font-size:clamp(56px,7vw,104px);overflow-wrap:anywhere}
 .couple-card{min-width:0}
+/* With no photo yet, the details take the full width. */
+.detail-image:not(.photo-frame){display:none}
+.detail-image:not(.photo-frame)+.detail-copy{grid-column:1/-1;width:min(100%,760px);margin:0 auto}
 .couple-card .couple-portrait{width:min(100%,250px)}
 @media(max-width:700px){.detail-image.photo-frame{height:82vw}}
 @media(max-width:900px){

@@ -129,13 +129,12 @@ html[data-theme="dark"] {
 .mobile-menu, .mobile-brand { display: none; }
 
 .content { max-width: 1440px; margin: 0 auto; padding: 34px 36px 28px; position: relative; isolation: isolate; overflow: hidden; }
-.content::before { content: ""; position: absolute; z-index: -2; top: 0; left: 0; right: 0; height: 250px; pointer-events: none; opacity: .1; background: url("../assets/wedding-bg.jpg") 50% 43% / cover no-repeat; filter: blur(3px) saturate(.7); transform: scale(1.02); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 100%); }
 .content::after { content: ""; position: absolute; z-index: -1; inset: 130px 0 0; pointer-events: none; opacity: 0; }
 .content > * { position: relative; z-index: 1; }
 [data-theme="dark"] .main { background-color: var(--background); background-image:
   radial-gradient(circle at 28% 4%, rgba(212, 176, 106, .035), transparent 22%);
 }
-[data-theme="dark"] .content::before { height: 240px; opacity: 1; filter: none; transform: none; background: radial-gradient(ellipse at 38% 0%, rgba(212, 176, 106, .025), transparent 62%); -webkit-mask-image: none; mask-image: none; }
+[data-theme="dark"] .content::before { content: ""; position: absolute; z-index: -2; top: 0; left: 0; right: 0; pointer-events: none; height: 240px; opacity: 1; background: radial-gradient(ellipse at 38% 0%, rgba(212, 176, 106, .025), transparent 62%); }
 [data-theme="dark"] .content::after { opacity: .012; }
 .welcome { min-height: 106px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .eyebrow { display: block; margin-bottom: 7px; color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; }
