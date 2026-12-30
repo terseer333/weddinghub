@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../photo-slideshow.css">
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="owner-pages.css">
   <script>(function(){var t=null;try{t=localStorage.getItem("weddinghub-theme")}catch(e){}if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
@@ -129,13 +130,13 @@
           </section>
 
           <section class="card story-card" id="story-card">
-            <img id="story-img" src="../assets/wedding-bg.jpg" alt="Wedding aisle">
-            <div class="story-overlay">
+            <div class="story-copy">
               <span class="eyebrow">Photos &amp; story</span>
               <div role="heading" aria-level="2" class="heading heading-2">The beginning of us</div>
               <p>Share your favourite moments with the people you love.</p>
-              <a class="story-link" href="/story" style="text-decoration:none">Edit your story<svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="button button-secondary" href="/story" style="text-decoration:none">Edit photos and story<svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </div>
+            <div id="story-photos"></div>
           </section>
         </div>
 
@@ -153,6 +154,7 @@
   <script src="../app.js"></script>
   <script src="../api-client.js"></script>
   <script src="owner-shell.js"></script>
+  <script src="../photo-slideshow.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

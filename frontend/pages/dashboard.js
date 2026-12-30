@@ -99,7 +99,14 @@
       $("next-task-meta").textContent = committee.nextTask.meta ? `Due ${shortDate(committee.nextTask.meta)}` : "Next task";
     } else $("next-task").hidden = true;
     $("announcement-list").innerHTML = (data.announcements || []).length ? data.announcements.map(item => `<article class="announcement"><span class="announcement-icon"><svg class="icon" width="16" height="16" viewBox="0 0 24 24"><use href="#i-megaphone"/></svg></span><p><strong>${esc(item.title)}</strong><span>${esc(item.meta)}</span></p><time>${esc(item.time)}</time></article>`).join("") : '<p class="empty-inline">Published announcements will appear here.</p>';
-    $("story-img").src = data.storyImage || "/assets/wedding-bg.jpg";
+  }
+
+  // The couple sees the photos they have published, or a story picture when there are none.
+  function renderPhotos(published, storyImage) {
+    const photos = published.length ? published : storyImage && storyImage !== "/assets/wedding-bg.jpg" ? [{ url: storyImage, caption: "Our story" }] : [];
+    window.WeddingHubPhotos.mount($("story-photos"), photos, {
+      onEmpty: () => { $("story-photos").innerHTML = '<a class="story-empty" href="/story"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><strong>Add your first photo</strong><span>Your published photos will play here as a slideshow.</span></a>'; }
+    });
   }
 
   function wireNavigation() {
@@ -117,7 +124,9 @@
       if (linked?.data) WH.saveData(linked.data);
       // No wedding on this account yet: show the setup form rather than an empty dashboard.
       if (!linked?.weddingID && window.WeddingHubOwner) { await window.WeddingHubOwner.ensureWedding(); return; }
-      render(await API.ownerDashboard());
+      const dashboard = await API.ownerDashboard();
+      render(dashboard);
+      renderPhotos(WH.published(linked?.data?.photos || []), dashboard.storyImage);
       if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
     } catch (error) {
       if (error.status === 401) { location.replace("/login"); return; }

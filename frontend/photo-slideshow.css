@@ -1,0 +1,74 @@
+/* Shared photo slideshow. Photos are always shown whole: the frame adapts to the photo, and a
+   soft blurred copy of the same photo fills whatever space is left around it. */
+.photo-frame { position: relative; overflow: hidden; container-type: size; }
+.photo-frame-backdrop, .photo-frame-photo { display: block; position: absolute; max-width: none; }
+.photo-frame .photo-frame-backdrop { inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(28px) saturate(1.1); }
+.photo-frame::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--photo-veil, rgba(250, 246, 239, .45)); }
+.photo-frame .photo-frame-photo {
+  --room-w: calc(100cqw - 2 * var(--photo-inset, 0px));
+  --room-h: calc(100cqh - 2 * var(--photo-inset, 0px));
+  z-index: 2; inset: 0; margin: auto;
+  width: min(var(--room-w), calc(var(--room-h) * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1);
+  object-fit: contain; border-radius: var(--photo-radius, 0);
+}
+
+.photo-slideshow {
+  --slide-ink: #14261e; --slide-muted: #5b6b63; --slide-line: #d8d2c6; --slide-button: #fff; --slide-accent: #b8893a;
+  --photo-veil: rgba(250, 246, 239, .45); --photo-inset: clamp(12px, 2vw, 22px); --photo-radius: 8px;
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--slide-ink);
+}
+html[data-theme="dark"] .photo-slideshow, .photo-slideshow.on-dark {
+  --slide-ink: #f4efe6; --slide-muted: #b9c6bf; --slide-line: rgba(255, 255, 255, .24); --slide-button: rgba(255, 255, 255, .06); --slide-accent: #d8bc89;
+  --photo-veil: rgba(15, 26, 22, .5);
+}
+.photo-slideshow-stage {
+  position: relative; flex: 1 1 auto; height: var(--slideshow-height, clamp(300px, 52vh, 500px)); min-height: 220px;
+  overflow: hidden; border-radius: 16px; background: var(--photo-veil); touch-action: pan-y pinch-zoom;
+}
+.photo-slideshow-slide { position: absolute; inset: 0; margin: 0; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s .7s; }
+.photo-slideshow-slide.is-active { opacity: 1; visibility: visible; transition: opacity .7s ease; }
+.photo-slideshow-slide .photo-frame-photo { box-shadow: 0 10px 34px rgba(20, 38, 30, .24); }
+.photo-slideshow-open { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
+.photo-slideshow-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; }
+.photo-slideshow-text { min-width: 0; margin: 0; }
+.photo-slideshow-text strong { display: block; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.photo-slideshow-text span { display: block; margin-top: 2px; color: var(--slide-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.photo-slideshow-controls { display: flex; flex: none; gap: 8px; }
+.photo-slideshow-controls button, .photo-viewer button {
+  display: grid; width: 44px; height: 44px; padding: 0; place-items: center; cursor: pointer;
+  border: 1px solid var(--slide-line); border-radius: 50%; color: var(--slide-ink); background: var(--slide-button);
+}
+.photo-slideshow-controls button:hover, .photo-viewer button:hover { border-color: var(--slide-accent); }
+.photo-slideshow svg, .photo-viewer svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.photo-slideshow-thumbs { display: flex; flex: none; gap: 8px; margin: 0 -4px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
+.photo-slideshow-thumbs button { flex: none; height: 60px; padding: 0; overflow: hidden; cursor: pointer; border: 0; border-radius: 7px; background: var(--photo-veil); opacity: .62; transition: opacity .2s ease; }
+.photo-slideshow-thumbs button:hover { opacity: 1; }
+.photo-slideshow-thumbs button[aria-current] { opacity: 1; box-shadow: 0 0 0 2px var(--slide-accent); }
+.photo-slideshow-thumbs img { display: block; width: auto; max-width: none; height: 100%; min-width: 24px; }
+.photo-slideshow button:focus-visible, .photo-viewer button:focus-visible { outline: 2px solid var(--slide-accent); outline-offset: 2px; }
+.photo-slideshow-open:focus-visible { outline-offset: -4px; }
+
+.photo-viewer {
+  --slide-ink: #fff; --slide-line: rgba(255, 255, 255, .35); --slide-button: rgba(16, 23, 20, .55); --slide-accent: #d8bc89;
+  width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; color: #fff; background: #101714;
+}
+.photo-viewer::backdrop { background: #101714; }
+.photo-viewer[open] { display: flex; flex-direction: column; }
+.photo-viewer-stage { flex: 1; min-height: 0; padding: 20px 84px 0; touch-action: pan-y pinch-zoom; }
+.photo-viewer-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-viewer p { flex: none; margin: 0; padding: 16px 24px 22px; font-size: 15px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+.photo-viewer p span { display: block; margin-top: 3px; color: #b9c6bf; font-size: 13px; }
+.photo-viewer button { position: absolute; }
+.photo-viewer .viewer-close { top: 18px; right: 20px; }
+.photo-viewer .viewer-previous { top: calc(50% - 22px); left: 20px; }
+.photo-viewer .viewer-next { top: calc(50% - 22px); right: 20px; }
+
+@media (max-width: 700px) {
+  .photo-slideshow { --photo-inset: 10px; }
+  .photo-viewer-stage { padding: 74px 0 0; }
+  .photo-viewer p { padding-bottom: 84px; }
+  .photo-viewer .viewer-previous, .photo-viewer .viewer-next { top: auto; bottom: 22px; }
+  .photo-viewer .viewer-previous { left: calc(50% - 54px); }
+  .photo-viewer .viewer-next { right: calc(50% - 54px); }
+}
+@media (prefers-reduced-motion: reduce) { .photo-slideshow-slide, .photo-slideshow-slide.is-active { transition: none; } }

@@ -1,5 +1,6 @@
 const WH = WeddingHub;
 const API = WeddingHubAPI;
+const Photos = WeddingHubPhotos;
 let data = WH.getData();
 let guest = WH.guestByToken(data);
 let wedding = data.wedding;
@@ -71,11 +72,14 @@ function coupleMark(bride, groom) {
   return `${initial(bride)} <i>&</i> ${initial(groom)}`;
 }
 
-// portraitMarkup prefers one of the couple's own published photos; with none available it
+// renderPortrait prefers one of the couple's own published photos; with none available it
 // falls back to a script monogram so a portrait frame never renders a broken image.
-function portraitMarkup(name, photo) {
-  if (photo?.url) return `<img src="${WH.escape(photo.url)}" alt="">`;
-  return `<span class="couple-monogram">${WH.escape(WH.initials(name)[0] || "•")}</span>`;
+function renderPortrait(id, name, photo) {
+  const host = document.getElementById(id);
+  const monogram = () => { host.classList.remove("photo-frame"); host.innerHTML = `<span class="couple-monogram">${WH.escape(WH.initials(name)[0] || "•")}</span>`; };
+  if (!photo?.url) return monogram();
+  host.replaceChildren();
+  Photos.frame(host, photo.url, name, monogram);
 }
 
 // revealOnScroll fades sections in as they reach the viewport. Only sections that start
@@ -104,8 +108,9 @@ function renderGuestDashboard() {
   const heroImage = wedding.heroImage || galleryPhotos[0]?.url || "";
   const visibility = { story: WH.published(data.stories).length > 0, gallery: galleryPhotos.length > 0, events: WH.published(data.events).length > 0, announcements: WH.publicAnnouncements(data.announcements).length > 0 };
   Object.entries(visibility).forEach(([id, visible]) => { const section=document.getElementById(id); if(section)section.hidden=!visible; const link=document.querySelector(`.guest-links a[href="#${id}"]`); if(link)link.hidden=!visible; });
-  document.getElementById("guestHero").style.backgroundImage = heroImage ? `url('${heroImage}')` : "";
-  document.getElementById("detailImage").style.backgroundImage = `url('${galleryPhotos[2]?.url || galleryPhotos[0]?.url || heroImage}')`;
+  Photos.frame(document.getElementById("heroPhoto"), heroImage);
+  document.getElementById("guestHero").classList.toggle("has-photo", Boolean(heroImage));
+  Photos.frame(document.getElementById("detailImage"), galleryPhotos[2]?.url || galleryPhotos[0]?.url || heroImage);
   document.getElementById("welcomeName").textContent = `Welcome, ${guest.name.split(" ")[0]}`;
   document.getElementById("heroBride").textContent = wedding.brideName;
   document.getElementById("heroGroom").textContent = wedding.groomName;
@@ -124,8 +129,8 @@ function renderGuestDashboard() {
   const portraits = WH.published(data.photos);
   const groomPhoto = portraits.find(photo => /^groom portrait$/i.test(photo.caption || ''));
   const bridePhoto = portraits.find(photo => /^bride portrait$/i.test(photo.caption || ''));
-  document.getElementById("groomPortrait").innerHTML = portraitMarkup(wedding.groomName, groomPhoto);
-  document.getElementById("bridePortrait").innerHTML = portraitMarkup(wedding.brideName, bridePhoto);
+  renderPortrait("groomPortrait", wedding.groomName, groomPhoto);
+  renderPortrait("bridePortrait", wedding.brideName, bridePhoto);
   const verse = document.getElementById("coupleVerse");
   verse.textContent = wedding.verse || "";
   verse.hidden = !wedding.verse;
@@ -139,7 +144,7 @@ function renderGuestDashboard() {
   document.getElementById("storyTimeline").innerHTML = WH.published(data.stories).sort((a,b) => a.order - b.order).map((story, index) => `
     <article class="${index % 2 ? "right" : ""}"><div class="story-year">${WH.escape(story.year)}</div><span></span><div class="story-copy">
     ${story.image ? `<img class="story-image" src="${WH.escape(story.image)}" alt="${WH.escape(story.title)}" style="width:100%;border-radius:14px;margin-bottom:14px;display:block">` : ''}<small>CHAPTER ${String(index + 1).padStart(2, "0")}</small><h3>${WH.escape(story.title)}</h3><p>${WH.escape(story.content)}</p></div></article>`).join("");
-  renderGallery();
+  Photos.mount(document.getElementById("galleryStage"), galleryPhotos, { onDark: true });
   document.getElementById("guestEventList").innerHTML = WH.published(data.events).map((event, index) => {
     const date = new Date(`${event.date}T12:00`);
     return `<article><div class="event-index">0${index + 1}</div><div class="event-date-block"><strong>${date.getDate()}</strong>
@@ -152,46 +157,6 @@ function renderGuestDashboard() {
     <article><small>${WH.formatDate(item.date)}</small><h3>${WH.escape(item.title)}</h3><p>${WH.escape(item.message)}</p></article>`).join("") : "<p>No announcements yet.</p>";
 
   revealOnScroll();
-}
-
-function renderGallery() {
-  const photos = WH.published(data.photos).filter(photo => !/^(bride|groom) portrait$/i.test(photo.caption || ''));
-  if (!photos.length) return;
-  let index = 0;
-  const show = () => {
-    document.getElementById("galleryStage").innerHTML = photos.map((photo, photoIndex) => `<figure class="${photoIndex === index ? "active" : ""}">
-      <img src="${WH.escape(photo.url)}" alt="${WH.escape(photo.caption)}"><figcaption><span>${String(photoIndex + 1).padStart(2, "0")}</span>${WH.escape(photo.caption)}</figcaption></figure>`).join("");
-    document.getElementById("photoPosition").textContent = `${String(index + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`;
-  };
-  show();
-  const stage = document.getElementById("galleryStage");
-  const next = () => { index = (index + 1) % photos.length; show(); };
-  const previous = () => { index = (index - 1 + photos.length) % photos.length; show(); };
-  document.getElementById("nextPhoto").onclick = next;
-  document.getElementById("prevPhoto").onclick = previous;
-  let touchStart = 0;
-  stage.ontouchstart = event => { touchStart = event.changedTouches[0].screenX; };
-  stage.ontouchend = event => { const distance = event.changedTouches[0].screenX - touchStart; if (Math.abs(distance) > 45) distance < 0 ? next() : previous(); };
-  stage.onclick = () => openLightbox(photos[index]);
-  window.clearInterval(window.weddingGalleryTimer);
-  window.weddingGalleryTimer = window.setInterval(next, 5500);
-}
-
-function openLightbox(photo) {
-  let dialog = document.getElementById("photoLightbox");
-  if (!dialog) {
-    dialog = document.createElement("dialog");
-    dialog.id = "photoLightbox";
-    dialog.className = "photo-lightbox";
-    dialog.innerHTML = '<button type="button" aria-label="Close full-screen photo">×</button><img><p></p>';
-    document.body.appendChild(dialog);
-    dialog.querySelector("button").onclick = () => dialog.close();
-    dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
-  }
-  dialog.querySelector("img").src = photo.url;
-  dialog.querySelector("img").alt = photo.caption || "Wedding photo";
-  dialog.querySelector("p").textContent = photo.caption || "";
-  dialog.showModal();
 }
 
 document.getElementById("guestMenu").onclick = () => document.querySelector(".guest-links").classList.toggle("open");

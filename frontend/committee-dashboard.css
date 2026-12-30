@@ -87,11 +87,6 @@ html, body { max-width: 100%; }
 
 .committee-photo-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.2rem; align-items: start; }
 .committee-gallery { margin-top: 1rem; }
-.committee-gallery-stage { position: relative; border-radius: 1.1rem; overflow: hidden; aspect-ratio: 16 / 10; }
-.committee-gallery-stage figure { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .8s ease; }
-.committee-gallery-stage figure.active { opacity: 1; }
-.committee-gallery-stage img { width: 100%; height: 100%; object-fit: cover; }
-.committee-gallery-stage figcaption { position: absolute; left: 1rem; bottom: .9rem; background: rgba(0,0,0,.55); color: #fff; padding: .4rem 1rem; border-radius: 2rem; font-size: var(--text-base); }
 .story-line { padding: 1rem 0; border-bottom: 1px dashed var(--line); }
 .story-line small { color: var(--gold); font-weight: 700; letter-spacing: .06em; }
 .story-line strong { display: block; font-size: var(--text-lg); margin: .15rem 0 .3rem; }
@@ -161,7 +156,6 @@ html, body { max-width: 100%; }
   .top-actions { margin-left: auto; }
   .top-actions > div { display: none; }
   .chat-members { display: none; }
-  .committee-gallery-stage { aspect-ratio: 4 / 3; }
 }
 
 @media (max-width: 760px) {
@@ -198,7 +192,6 @@ html, body { max-width: 100%; }
   .countdown-row span { font-size:var(--text-xs); }
   .mini-event { align-items: flex-start; }
   .mini-event .calendar-tile { min-width: 3.3rem; }
-  .committee-gallery-stage { aspect-ratio: 1 / 1; }
   .committee-chat-composer button { padding: .8rem 1.05rem; }
   .committee-chat-shell { height: 70vh; min-height: 26rem; }
   .committee-chat-composer { position: sticky; bottom: 0; background: #f4f1ec; padding: .4rem 0; }
@@ -252,8 +245,8 @@ html, body { max-width: 100%; }
 
   /* Photos: gallery and story sit side by side and fill the column height. */
   .committee-photo-columns > .committee-card { display: flex; flex-direction: column; min-height: 0; }
-  .committee-photo-columns #committeeGallery { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .committee-photo-columns .committee-gallery-stage { flex: 1; aspect-ratio: auto; min-height: 12rem; }
+  .committee-photo-columns { grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .committee-photo-columns #committeeGallery { --slideshow-height: 14rem; flex: 1; min-height: 0; }
   .committee-photo-columns #committeeStory { flex: 1; min-height: 0; overflow-y: auto; }
 }
 

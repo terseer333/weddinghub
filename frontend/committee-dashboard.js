@@ -300,18 +300,9 @@
 
   function renderPhotos() {
     const photos = WH.published(data.photos);
-    $("committeeGallery").innerHTML = photos.length ? `<div class="committee-gallery-stage">${photos.map((photo, index) => `<figure class="${index === 0 ? "active" : ""}"><img src="${WH.escape(photo.url)}" alt="${WH.escape(photo.caption)}"><figcaption>${WH.escape(photo.caption)}</figcaption></figure>`).join("")}</div>` : "<div class='empty-state'><span>✦</span><h3>No photos yet</h3><p>The admin will add photos when they're ready.</p></div>";
-    let index = 0;
-    if (photos.length > 1) {
-      clearInterval(window.committeeGalleryTimer);
-      window.committeeGalleryTimer = setInterval(() => {
-        const slides = document.querySelectorAll("#committeeGallery .committee-gallery-stage figure");
-        if (!slides.length) return;
-        slides[index].classList.remove("active");
-        index = (index + 1) % photos.length;
-        slides[index].classList.add("active");
-      }, 4600);
-    }
+    window.WeddingHubPhotos.mount($("committeeGallery"), photos, {
+      onEmpty: () => { $("committeeGallery").innerHTML = "<div class='empty-state'><span>✦</span><h3>No photos yet</h3><p>The admin will add photos when they're ready.</p></div>"; }
+    });
     const story = WH.published(data.stories).sort((a, b) => a.order - b.order);
     $("committeeStory").innerHTML = story.length ? story.map(s => `<div class="story-line"><small>${WH.escape(s.year)}</small><strong>${WH.escape(s.title)}</strong><p>${WH.escape(s.content)}</p></div>`).join("") : "<div class='empty-state'><span>✦</span><h3>No story yet</h3><p>The couple will share their story here.</p></div>";
   }
