@@ -99,7 +99,7 @@ func buildDashboard(user models.User, wedding models.Wedding, now time.Time) das
 	result := dashboardResponse{}
 	name := strings.TrimSpace(user.DisplayName)
 	if name == "" {
-		name = "Wedding owner"
+		name = user.Email
 	}
 	result.User.Name, result.User.Role = name, string(user.Role)
 	if user.AccountType == models.AccountPlanner {

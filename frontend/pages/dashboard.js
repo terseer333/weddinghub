@@ -2,7 +2,6 @@
   const API = window.WeddingHubAPI;
   const WH = window.WeddingHub;
   const SAMPLE_DATA = {
-    user: { name: "Wedding owner", role: "owner" },
     couple: { names: "Your wedding", at: null }, unreadMessages: 0,
     guests: { total: 0, households: 0, attending: 0, pending: 0, declined: 0, recentResponses: 0 },
     views: { total: 0, thisWeek: 0 }, setup: { percent: 0, done: [], remaining: 5 },
@@ -26,12 +25,11 @@
     const names = data.couple?.names || "Your wedding";
     const zone = WH.venueZone(data.couple);
     const weddingDay = WH.venueTime(data.couple?.at, zone).day;
-    const user = data.user?.name || "Wedding owner";
+    const user = data.user?.name || "My account";
     $("couple-names").textContent = names;
     $("couple-date").textContent = shortDate(weddingDay);
     $("couple-monogram").textContent = initials(names.replace("&", " "));
     $("user-name").textContent = user;
-    $("user-role").textContent = data.user?.role === "owner" ? "Wedding owner" : (data.user?.role || "Wedding owner");
     $("user-first-name").textContent = first(user);
     $("user-initials").textContent = initials(user);
     $("today-date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
