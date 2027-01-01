@@ -125,3 +125,46 @@ func TestOwnerInvitationTaskAndMessageRoutesStaySessionScoped(t *testing.T) {
 		t.Fatalf("delete owner invitation status = %d: %s", got.Code, got.Body)
 	}
 }
+
+// A page names the photos it already holds, and only the others are sent in full.
+func TestOwnerWorkspaceLeavesOutKnownPhotos(t *testing.T) {
+	handler := New(repository.NewMemoryRepository())
+	owner := signupSession(t, handler, "photos@example.com")
+	expect(t, handler, 201, "POST", "/api/weddings", owner, "", `{"slug":"photo-couple","title":"A & B","partner_one":"A","partner_two":"B","status":"published"}`)
+	expect(t, handler, 200, "POST", "/api/owner/photos", owner, "", `{"url":"data:image/jpeg;base64,AAAA","caption":"Bride portrait","portrait":true}`)
+	load := func(known string) (photos []models.Photo, versions []string) {
+		t.Helper()
+		var body struct {
+			Photos        []models.Photo `json:"photos"`
+			PhotoVersions []string       `json:"photo_versions"`
+		}
+		if err := json.Unmarshal([]byte(expect(t, handler, 200, "GET", "/api/owner/workspace?photos="+known, owner, "", "")), &body); err != nil {
+			t.Fatal(err)
+		}
+		if len(body.Photos) != len(body.PhotoVersions) {
+			t.Fatalf("%d photos but %d versions", len(body.Photos), len(body.PhotoVersions))
+		}
+		return body.Photos, body.PhotoVersions
+	}
+	photos, versions := load("")
+	if len(photos) != 1 || photos[0].URL != "data:image/jpeg;base64,AAAA" {
+		t.Fatalf("a photo the page does not hold must be sent: %#v", photos)
+	}
+	if photos, _ = load(versions[0]); photos[0].URL != "" || photos[0].Caption != "Bride portrait" {
+		t.Fatalf("a photo the page holds must be left out, and its details kept: %#v", photos)
+	}
+	// A new portrait keeps the old one's id, so its content decides whether it is sent.
+	expect(t, handler, 200, "POST", "/api/owner/photos", owner, "", `{"url":"data:image/jpeg;base64,BBBB","caption":"Bride portrait","portrait":true}`)
+	if photos, _ = load(versions[0]); len(photos) != 1 || photos[0].URL != "data:image/jpeg;base64,BBBB" {
+		t.Fatalf("a replaced portrait must be sent again: %#v", photos)
+	}
+	if body := expect(t, handler, 200, "GET", "/api/owner/workspace", owner, "", ""); strings.Contains(body, "photo_versions") || !strings.Contains(body, "base64,BBBB") {
+		t.Fatalf("a page from before this change must still get the whole wedding: %s", body)
+	}
+	if body := expect(t, handler, 200, "GET", "/api/dashboard", owner, "", ""); !strings.Contains(body, "base64,BBBB") {
+		t.Fatal("the dashboard must include the photo unless told otherwise")
+	}
+	if body := expect(t, handler, 200, "GET", "/api/dashboard?image=no", owner, "", ""); strings.Contains(body, "base64") {
+		t.Fatal("image=no must leave the photo out")
+	}
+}

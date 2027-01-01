@@ -1315,12 +1315,17 @@ func (a *API) deleteCommitteeAnnouncement(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// catalogCache lets browsers reuse the design and font lists, which only change with a release.
+const catalogCache = "public, max-age=3600"
+
 func (a *API) listTemplates(w http.ResponseWriter, _ *http.Request) {
 	templates := getTemplatesCatalog()
+	w.Header().Set("Cache-Control", catalogCache)
 	writeJSON(w, http.StatusOK, templates)
 }
 
 func (a *API) listFonts(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Cache-Control", catalogCache)
 	writeJSON(w, http.StatusOK, getFontsCatalog())
 }
 

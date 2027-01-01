@@ -1,6 +1,8 @@
 package api
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"strings"
@@ -37,12 +39,33 @@ func (a *API) ownerWedding(w http.ResponseWriter, r *http.Request) (models.User,
 		writeError(w, http.StatusNotFound, "no wedding is linked to this account")
 		return models.User{}, models.Wedding{}, false
 	}
-	wedding, err := a.repo.GetWedding(weddings[0].ID)
-	if err != nil {
-		writeRepositoryError(w, err)
-		return models.User{}, models.Wedding{}, false
+	return user, weddings[0], true
+}
+
+// ownerWorkspaceResponse is the wedding plus a version for each of its photos, in the same order.
+type ownerWorkspaceResponse struct {
+	models.Wedding
+	PhotoVersions []string `json:"photo_versions"`
+}
+
+// withoutKnownPhotos leaves out the content of photos the browser says it already holds. Photos are
+// stored inside the wedding and can add megabytes to every page.
+func withoutKnownPhotos(wedding models.Wedding, known string) ownerWorkspaceResponse {
+	held := make(map[string]bool)
+	for _, version := range strings.Split(known, ",") {
+		held[version] = true
 	}
-	return user, wedding, true
+	response := ownerWorkspaceResponse{Wedding: wedding, PhotoVersions: make([]string, len(wedding.Photos))}
+	response.Photos = append([]models.Photo{}, wedding.Photos...)
+	for i := range response.Photos {
+		sum := sha256.Sum256([]byte(response.Photos[i].URL))
+		version := hex.EncodeToString(sum[:8])
+		response.PhotoVersions[i] = version
+		if held[version] {
+			response.Photos[i].URL = ""
+		}
+	}
+	return response
 }
 
 func (a *API) ownerWorkspace(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +111,10 @@ func (a *API) ownerWorkspace(w http.ResponseWriter, r *http.Request) {
 	}
 	if wedding.GuestMessages == nil {
 		wedding.GuestMessages = []models.GuestMessage{}
+	}
+	if query := r.URL.Query(); query.Has("photos") {
+		writeJSON(w, http.StatusOK, withoutKnownPhotos(wedding, query.Get("photos")))
+		return
 	}
 	writeJSON(w, http.StatusOK, wedding)
 }

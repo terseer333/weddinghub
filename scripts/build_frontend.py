@@ -1,5 +1,6 @@
 """Build the frontend static tree consumed by the Go server."""
 
+import hashlib
 import json
 import os
 import re
@@ -79,7 +80,24 @@ def add_pages_base_href() -> None:
         page.write_text(content, encoding="utf-8")
 
 
+def version_assets() -> None:
+    """Name each page's scripts, styles and icons by their content (app.js?v=1a2b3c4d). vercel.json
+    lets browsers keep those without asking again, and a changed file gets a new name."""
+    tag = re.compile(r'((?:src|href)=")([^"?#:]+\.(?:js|css|png|ico))(")')
+    for page in DIST.rglob("*.html"):
+
+        def add_version(match: re.Match[str]) -> str:
+            asset = page.parent / match.group(2)
+            if not asset.is_file():
+                return match.group(0)
+            digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:8]
+            return f"{match.group(1)}{match.group(2)}?v={digest}{match.group(3)}"
+
+        page.write_text(tag.sub(add_version, page.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 if __name__ == "__main__":
     copy_static_files()
     configure_api_url()
     add_pages_base_href()
+    version_assets()

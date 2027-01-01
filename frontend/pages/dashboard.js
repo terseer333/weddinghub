@@ -1,6 +1,7 @@
 (() => {
   const API = window.WeddingHubAPI;
   const WH = window.WeddingHub;
+  const owner = window.WeddingHubOwner;
   const SAMPLE_DATA = {
     couple: { names: "Your wedding", at: null }, unreadMessages: 0,
     guests: { total: 0, households: 0, attending: 0, pending: 0, declined: 0, recentResponses: 0 },
@@ -102,7 +103,10 @@
   }
 
   // The couple sees the photos they have published, or a story picture when there are none.
-  function renderPhotos(published, storyImage) {
+  const photoKey = wedding => JSON.stringify([wedding.photos, wedding.story_sections]);
+  function renderPhotos(wedding) {
+    const published = WH.published(wedding.photos).map(photo => ({ ...photo, caption: photo.caption || photo.alt_text }));
+    const storyImage = (wedding.story_sections || []).find(story => story.photo_url)?.photo_url;
     const photos = published.length ? published : storyImage ? [{ url: storyImage, caption: "Our story" }] : [];
     window.WeddingHubPhotos.mount($("story-photos"), photos, {
       onEmpty: () => { $("story-photos").innerHTML = '<a class="story-empty" href="/story"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><strong>Add your first photo</strong><span>Your published photos will play here as a slideshow.</span></a>'; }
@@ -118,15 +122,13 @@
     wireNavigation();
     if (!token) { location.replace("/login"); return; }
     try {
-      if (!API || !WH) throw new Error("WeddingHub could not load its API client.");
-      if (!await API.currentUser()) { location.replace("/login"); return; } // a server error throws to the catch below
-      const linked = await API.bootstrap(WH.getData());
-      if (linked?.data) WH.saveData(linked.data);
-      // No wedding on this account yet: show the setup form rather than an empty dashboard.
-      if (!linked?.weddingID && window.WeddingHubOwner) { await window.WeddingHubOwner.ensureWedding(); return; }
-      const dashboard = await API.ownerDashboard();
-      render(dashboard);
-      renderPhotos(WH.published(linked?.data?.photos || []), dashboard.storyImage);
+      if (!API || !WH || !owner) throw new Error("WeddingHub could not load its API client.");
+      // What the previous page loaded is shown at once, then replaced by the latest.
+      const keptWedding = API.keptWorkspace(), keptSummary = API.kept("summary");
+      if (keptWedding && keptSummary) { render(keptSummary); renderPhotos(keptWedding); }
+      const wedding = await owner.loadWorkspace(); // also sets up a wedding when the account has none
+      render(await owner.loadSummary());
+      if (!keptWedding || !keptSummary || photoKey(wedding) !== photoKey(keptWedding)) renderPhotos(wedding);
       if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
     } catch (error) {
       if (error.status === 401) { location.replace("/login"); return; }

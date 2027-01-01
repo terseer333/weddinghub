@@ -406,9 +406,9 @@
     } catch (error) { setState("error", error.message || "Could not load events."); }
   }
 
-  if (page === "wedding-info") weddingInfo();
-  if (page === "card-studio") cardStudio();
-  if (page === "preview-card") cardPreview();
-  if (page === "guests") guestsPage();
-  if (page === "events") eventsPage();
+  if (page === "wedding-info") owner.openPage(weddingInfo);
+  if (page === "card-studio") owner.openPage(cardStudio);
+  if (page === "preview-card") owner.openPage(cardPreview);
+  if (page === "guests") owner.openPage(guestsPage);
+  if (page === "events") owner.openPage(eventsPage);
 })();

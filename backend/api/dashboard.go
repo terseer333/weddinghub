@@ -92,6 +92,10 @@ func (a *API) dashboard(w http.ResponseWriter, r *http.Request) {
 	if profile, err := a.repo.GetProfile(wedding.ID, models.ProfileKeyAdmin); err == nil && profile.DisplayName != "" {
 		result.User.Name = profile.DisplayName
 	}
+	// Pages that already hold the wedding's photos do not need one sent again.
+	if r.URL.Query().Get("image") == "no" {
+		result.StoryImage = ""
+	}
 	writeJSON(w, http.StatusOK, result)
 }
 

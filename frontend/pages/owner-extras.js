@@ -111,6 +111,7 @@
     dialog.showModal();
   }
 
+  let chatTimer;
   async function committee() {
     root.innerHTML = `${intro("Planning", "Planning committee", "Invite helpers, share out the tasks, and talk to your team in one place.", '<div class="owner-actions"><button class="owner-button primary" id="invite-member" type="button">Invite helper</button><button class="owner-button" id="add-task" type="button">Add task</button></div>')} ${state}`;
     try {
@@ -198,7 +199,8 @@
       });
       draw();
       // New messages from helpers appear while the page is open, without disturbing a half-written one.
-      setInterval(async () => {
+      clearInterval(chatTimer);
+      chatTimer = setInterval(async () => {
         if (document.hidden) return;
         try {
           const latest = await owner.api.committeeChat(data.id, "", owner.api.sessionToken()) || [];
@@ -208,8 +210,8 @@
     } catch (e) { failed(e); }
   }
 
-  if (page === "messages") messages();
-  if (page === "committee") committee();
-  if (page === "story") content("story");
-  if (page === "announcements") content("announcements");
+  if (page === "messages") owner.openPage(messages);
+  if (page === "committee") owner.openPage(committee);
+  if (page === "story") owner.openPage(() => content("story"));
+  if (page === "announcements") owner.openPage(() => content("announcements"));
 })();

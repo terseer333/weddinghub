@@ -75,7 +75,9 @@
   async function request(path, options = {}) {
     const endpoint = baseURL();
     if (!endpoint) throw new Error("No API URL is configured for this page. Open WeddingHub through its server, or set an API URL in Settings.");
-    if (/^\/api\/(owner\/|dashboard$)/.test(path)) options = { ...options, headers: { ...weddingHeader(), ...(options.headers || {}) } };
+    if (/^\/api\/(owner\/|dashboard(\?|$))/.test(path)) options = { ...options, headers: { ...weddingHeader(), ...(options.headers || {}) } };
+    const writes = options.method && options.method !== "GET";
+    if (writes) markKeptStale();
     let response;
     try {
       response = await fetch(endpoint + path, {
@@ -90,6 +92,7 @@
       error.status = 0;
       throw error;
     }
+    if (writes) markKeptStale(); // again, for a read that started while this was being saved
     // A static host answers /api paths with its own HTML, so treat non-JSON success
     // responses as an unreachable API instead of parsing markup as data.
     const contentType = response.headers.get("content-type") || "";
@@ -146,6 +149,23 @@
     if (window.WeddingHub) window.WeddingHub.resetData();
   }
 
+  // Each tab keeps what it last loaded, so the next page opens at once while the server is asked for
+  // anything newer. It belongs to one sign-in and one wedding, and anyone else's is ignored.
+  const KEPT_PREFIX = "weddinghub_kept_";
+  const keptOwner = () => `${sessionToken().slice(-12)}:${selectedWedding()}`;
+  let changes = 0;
+  function kept(name) {
+    try { const copy = JSON.parse(sessionStorage.getItem(KEPT_PREFIX + name)); return copy && copy.owner === keptOwner() ? copy.value : null; }
+    catch (_) { return null; }
+  }
+  function keep(name, value) {
+    try { sessionStorage.setItem(KEPT_PREFIX + name, JSON.stringify({ owner: keptOwner(), value })); }
+    catch (_) { try { sessionStorage.removeItem(KEPT_PREFIX + name); } catch (_) { /* storage is off; pages load as usual */ } }
+  }
+  // After a change is saved, the kept details are out of date and must not be shown again.
+  function markKeptStale() { changes++; keep("stale", true); }
+  function forgetKept() { ["workspace", "summary", "user", "stale"].forEach(name => { try { sessionStorage.removeItem(KEPT_PREFIX + name); } catch (_) { /* nothing was kept */ } }); }
+
   // requireAPI verifies the backend is reachable before a page renders or acts. It
   // throws so callers can show showFatalError rather than silently degrade.
   async function requireAPI() {
@@ -160,10 +180,11 @@
   // Browser session issued by /api/auth/login or /api/auth/signup. Session tokens are
   // deliberately kept separate from the wedding admin capability token.
   function sessionToken() { return localStorage.getItem(SESSION_KEY) || ""; }
-  function storeSession(token) { if (token) localStorage.setItem(SESSION_KEY, token); }
+  function storeSession(token) { forgetKept(); if (token) localStorage.setItem(SESSION_KEY, token); }
   function clearSession() {
     // A planner's client details must not be left behind for the next person on this browser.
     if (isPlanner()) clearWorkspace();
+    forgetKept();
     localStorage.removeItem(ACCOUNT_KEY);
     localStorage.removeItem(SESSION_KEY);
   }
@@ -483,10 +504,21 @@
     return mergeAPI(data, remote);
   }
   async function ownerWorkspace() {
-    const wedding = await request("/api/owner/workspace", { headers: sessionHeader() });
+    const before = changes, old = kept("workspace");
+    const photos = new Map((old?.versions || []).map((version, i) => [version, old.wedding.photos[i].url]));
+    // Photos are by far the largest part, so the server leaves out the ones named here.
+    const wedding = await request(`/api/owner/workspace?photos=${[...photos.keys()].join(",")}`, { headers: sessionHeader() });
+    const versions = wedding.photo_versions || [];
+    delete wedding.photo_versions;
+    versions.forEach((version, i) => { wedding.photos[i].url ||= photos.get(version) || ""; });
     wedding.time_zone ||= await ownerTimeZone();
+    // couples have one wedding; older pages look its id up in this browser
+    if (!isPlanner()) rememberWeddingID(wedding.id);
+    if (before === changes) { keep("workspace", { wedding, versions }); keep("stale", false); }
     return wedding;
   }
+  // The details the previous page loaded, or null when there are none or they have changed since.
+  function keptWorkspace() { return kept("stale") ? null : kept("workspace")?.wedding || null; }
   // A wedding from before zones were recorded takes the zone of its owner's browser, because that is
   // where its times were typed. The server records it once; from then on every visitor sees those times.
   let recordingZone = null;
@@ -513,8 +545,9 @@
     return request(`/api/owner/photos/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
   }
   async function ownerDashboard() {
-    const summary = await request("/api/dashboard", { headers: sessionHeader() });
+    const summary = await request("/api/dashboard?image=no", { headers: sessionHeader() });
     summary.couple.timeZone ||= await ownerTimeZone();
+    keep("summary", summary);
     return summary;
   }
 
@@ -724,7 +757,7 @@
     return request(`/api/weddings/${encodeURIComponent(id)}/committee/members/${encodeURIComponent(memberID)}`, { method: "DELETE", headers: authHeader() });
   }
 
-  window.WeddingHubAPI = { baseURL, requireAPI, showFatalError, bootstrap, saveWedding, ownerWorkspace, ownerTimeZone, saveOwnerWorkspace,
+  window.WeddingHubAPI = { baseURL, requireAPI, showFatalError, bootstrap, saveWedding, ownerWorkspace, keptWorkspace, kept, keep, ownerTimeZone, saveOwnerWorkspace,
     ownerDashboard, saveOwnerPhoto, setOwnerPhotoStatus, deleteOwnerPhoto, account, deleteClientWedding,
     isPlanner, selectedWedding, weddingHeader, selectWedding, closeWedding, rememberAccount, myWeddings, addClientWedding,
     createOwnerInvitation, updateOwnerInvitation, deleteOwnerInvitation, refreshOwnerInvitationLink, sendOwnerInvitation,

@@ -77,8 +77,35 @@
     } catch (error) { if (error.status === 401) { login(); return false; } }
     return showWeddingSetup();
   };
+  // The server is asked for everything a page needs at the same time, as soon as the page opens.
+  // The page and this menu share the answers instead of each asking again.
+  const quietly = promise => { promise?.catch(() => {}); return promise; }; // whoever awaits it handles the error
+  const hasWedding = Boolean(api.sessionToken()) && !allWeddings && (!planner || Boolean(api.selectedWedding()));
+  const opening = hasWedding ? quietly(api.ownerWorkspace()) : null;
+  const summarising = hasWedding ? quietly(api.ownerDashboard()) : null;
+  let first = opening, copy = null;
+  const loadSummary = () => summarising.catch(error => { if (error.status === 404) return api.ownerDashboard(); throw error; });
+  // Shows a page at once from what the previous page loaded, then checks it with the server and draws
+  // it again if something changed. Nothing in it can be pressed until then, so an edit never starts
+  // from old details.
+  const openPage = async render => {
+    copy = api.keptWorkspace();
+    if (!copy) return render();
+    const before = JSON.stringify(copy), content = app.querySelector("#owner-content");
+    content.inert = true;
+    try {
+      await render();
+      copy = null;
+      const latest = await opening.catch(() => null);
+      if (latest && JSON.stringify(latest) === before) first = null;
+      else await render();
+    } finally { copy = null; content.inert = false; }
+  };
   const loadWorkspace = async () => {
-    try { return await api.ownerWorkspace(); }
+    if (copy) return structuredClone(copy);
+    const shared = first;
+    first = null;
+    try { return shared ? structuredClone(await shared) : await api.ownerWorkspace(); }
     catch (error) {
       if (error.status === 401) { login(); throw error; }
       if (error.status === 404 && await ensureWedding()) return api.ownerWorkspace();
@@ -89,7 +116,7 @@
     try { return await api.saveOwnerWorkspace(data, edited); }
     catch (error) { if (error.status === 401) login(); throw error; }
   };
-  window.WeddingHubOwner = { api, esc, toast, loading, fail, loadWorkspace, saveWorkspace, ensureWedding };
+  window.WeddingHubOwner = { api, esc, toast, loading, fail, loadWorkspace, loadSummary, openPage, saveWorkspace, ensureWedding };
   const menuButton = app.querySelector("#sidebar-open");
   const sidebar = app.querySelector("#sidebar");
   const closeSidebar = () => { sidebar.classList.remove("is-open"); app.querySelector("#sidebar-scrim").hidden = true; document.body.classList.remove("menu-open"); menuButton.setAttribute("aria-expanded", "false"); menuButton.setAttribute("aria-label", "Open navigation"); };
@@ -128,6 +155,7 @@
     if (due) items.push(["/committee", `${due} ${due === 1 ? "task is" : "tasks are"} due today`, "Open your tasks"]);
     (summary?.activity || []).filter(item => item.text !== "left a guest message").forEach(item => items.push(["/guests", `${item.name} ${item.text}`, item.time]));
     app.querySelector("#notification-menu").innerHTML = `<strong>Notifications</strong>${items.map(([href, title, note]) => `<a href="${href}"><span>${esc(title)}</span><small>${esc(note)}</small></a>`).join("") || "<p>Nothing new. Guest replies and messages will show here.</p>"}`;
+    app.querySelector("#notification-button > span")?.remove();
     app.querySelector("#notification-button").insertAdjacentHTML("beforeend", unread || due ? "<span></span>" : "");
     app.querySelector("#notification-button").setAttribute("aria-label", unread || due ? "Notifications, something needs your attention" : "Notifications");
   }
@@ -138,6 +166,33 @@
     const q = search.value.trim().toLocaleLowerCase();
     app.querySelectorAll("[data-searchable]").forEach(row => { row.hidden = q && !row.textContent.toLocaleLowerCase().includes(q); });
   });
+  function showUser(user) {
+    app.querySelector("#user-name").textContent = user.display_name || user.email;
+    app.querySelector("#user-role").textContent = planner ? (user.company_name || "Wedding planner") : "";
+    app.querySelector("#user-role").hidden = !planner;
+    app.querySelector("#user-initials").textContent = (user.display_name || user.email).split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+  }
+  function showSummary(summary) {
+    showNotifications(summary);
+    const names = summary.couple?.names || "Your wedding";
+    app.querySelector("#couple-names").textContent = names;
+    app.querySelector("#couple-date").textContent = summary.couple?.at ? new Date(summary.couple.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: window.WeddingHub.venueZone({ timeZone: summary.couple.timeZone }) }) : "Date to be set";
+    app.querySelector("#couple-monogram").textContent = names.split(/\s+/).filter(word => word !== "&").map(part => part[0]).join("").slice(0, 2).toUpperCase();
+    const badge = app.querySelector("#unread-badge");
+    if (badge) { badge.hidden = !summary.unreadMessages; badge.textContent = summary.unreadMessages > 99 ? "99+" : summary.unreadMessages || ""; }
+  }
+  // The names and badges stay in place between pages instead of appearing a moment later.
+  const keptUser = api.kept("user"), keptSummary = hasWedding && !api.kept("stale") ? api.kept("summary") : null;
+  if (keptUser) showUser(keptUser);
+  if (keptSummary) showSummary(keptSummary);
+  const keptWedding = api.keptWorkspace();
+  // Where the browser supports it, a page starts loading when its link is pointed at or touched.
+  if (HTMLScriptElement.supports?.("speculationrules")) {
+    const rules = document.createElement("script");
+    rules.type = "speculationrules";
+    rules.textContent = JSON.stringify({ prefetch: [{ source: "document", where: { selector_matches: ".app a[href^='/']" }, eagerness: "moderate" }] });
+    document.head.append(rules);
+  }
   (async () => {
     const token = api.sessionToken();
     if (!token) { login(); return; }
@@ -146,10 +201,8 @@
     catch (_) { toast("WeddingHub is slow to respond. Refresh the page in a moment.", "error"); return; }
     if (!user) { login(); return; }
     if (api.rememberAccount(user)) { location.reload(); return; }
-    app.querySelector("#user-name").textContent = user.display_name || user.email;
-    app.querySelector("#user-role").textContent = planner ? (user.company_name || "Wedding planner") : "";
-    app.querySelector("#user-role").hidden = !planner;
-    app.querySelector("#user-initials").textContent = (user.display_name || user.email).split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+    api.keep("user", user);
+    showUser(user);
     if (planner && (allWeddings || !api.selectedWedding())) {
       const business = user.company_name || user.display_name || "Your business";
       app.querySelector("#couple-names").textContent = business;
@@ -157,25 +210,17 @@
       app.querySelector("#couple-monogram").textContent = business.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
       return;
     }
+    try { showSummary(await summarising); }
+    catch (error) {
+      if (error.status === 403 && planner) { api.closeWedding(); return; }
+      if (error.status === 401) { login(); return; }
+      /* The page-level loader shows other request failures. */
+    }
     try {
-      const dashboard = await fetch(`${api.baseURL()}/api/dashboard`, { headers: { Authorization: `Bearer ${token}`, ...api.weddingHeader() } });
-      if (dashboard.status === 403 && planner) { api.closeWedding(); return; }
-      if (dashboard.status === 401) { login(); return; }
-      if (dashboard.ok) {
-        const summary = await dashboard.json();
-        showNotifications(summary);
-        const names = summary.couple?.names || "Your wedding";
-        app.querySelector("#couple-names").textContent = names;
-        app.querySelector("#couple-date").textContent = summary.couple?.at ? new Date(summary.couple.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: window.WeddingHub.venueZone({ timeZone: summary.couple.timeZone || await api.ownerTimeZone() }) }) : "Date to be set";
-        app.querySelector("#couple-monogram").textContent = names.split(/\s+/).filter(word => word !== "&").map(part => part[0]).join("").slice(0, 2).toUpperCase();
-        const badge = app.querySelector("#unread-badge");
-        if (summary.unreadMessages > 0 && badge) { badge.hidden = false; badge.textContent = summary.unreadMessages > 99 ? "99+" : summary.unreadMessages; }
-      }
-    } catch (_) { /* The page-level loader shows feature request failures. */ }
-    try {
-      const workspace = await api.ownerWorkspace();
+      const workspace = await opening;
       const local = window.WeddingHub.getData() || {};
-      window.WeddingHub.saveData(api.mergeAPI(local, workspace));
+      // This browser's working copy only needs writing when the details are new to it.
+      if (local.wedding?.id !== workspace.id || JSON.stringify(keptWedding) !== JSON.stringify(workspace)) api.mergeAPI(local, workspace);
     } catch (error) { if (error.status === 401) login(); }
   })();
 })();
