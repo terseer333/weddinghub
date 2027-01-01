@@ -29,20 +29,15 @@ html, body { max-width: 100%; }
 .committee-link.active { background: var(--gold); color: var(--dark); font-weight: 700; }
 .committee-link[data-badge]::after { content: attr(data-badge); margin-left: auto; background: var(--rose); color: #fff; font-size: var(--text-2xs); font-weight: 700; padding: .15rem .5rem; border-radius: 1rem; }
 .committee-sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: .25rem; border-top: 1px solid rgba(255,255,255,.12); padding-top: 1rem; }
-.committee-preview { padding: .7rem .8rem; color: rgba(255,255,255,.82); text-decoration: none; font-size: var(--text-base); border-radius: .85rem; }
-.committee-preview:hover { background: rgba(255,255,255,.09); color: var(--light); }
 .sidebar-close { display: none; }
 
 .committee-main { padding: 1.6rem clamp(1.25rem, 2.2vw, 2.75rem) 4rem; min-width: 0; width: 100%; }
 .committee-main > *, .committee-view { min-width: 0; }
 .committee-topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.8rem; }
-.top-context { opacity: .55; font-size: var(--text-base); }
-.top-actions { display: flex; align-items: center; gap: .7rem; }
+.top-actions { display: flex; align-items: center; gap: .7rem; margin-left: auto; }
 .top-actions strong { display: block; font-size: var(--text-base); }
 .top-actions small { opacity: .55; }
 .mobile-menu { display: none; }
-.api-status { font-size: var(--text-xs); color: var(--muted); }
-.api-status.online { color: #2e7d32; }
 .sidebar-backdrop { display: none; }
 
 .committee-view { display: none; animation: fadeUp .3s ease; }
@@ -144,14 +139,12 @@ a.committee-link { box-sizing: border-box; text-decoration: none; }
   .mobile-menu:active, .sidebar-close:active { transform: scale(.92); }
   .committee-main { padding: 1.2rem 1rem 3rem; }
   .committee-topbar { flex-wrap: wrap; }
-  .top-actions { margin-left: auto; }
   .top-actions > div { display: none; }
 }
 
 @media (max-width: 760px) {
   .committee-main { padding: 1.05rem .9rem 2.75rem; }
   .committee-topbar { margin-bottom: 1.2rem; }
-  .top-context { display: none; }
   .top-actions strong, .top-actions small { display: none; }
   .page-heading { flex-direction: column; align-items: stretch; gap: .9rem; margin-bottom: 1.1rem; }
   .page-heading .button { width: 100%; justify-content: center; }

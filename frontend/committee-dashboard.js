@@ -109,8 +109,6 @@
     if (!weddingID) return showGate("We could not find this wedding. Reopen it from your invitation link.");
     try {
       const view = await API.committeeDashboard(weddingID, token);
-      $("committeeApiStatus").textContent = "● Online";
-      $("committeeApiStatus").classList.add("online");
       if (!member && view.actor?.role === "committee_member") {
         const remoteMember = (view.committee_members || []).find(item => item.invitation_id === view.actor.invitation_id || item.id === view.actor.member_id);
         const role = (view.committee_roles || []).find(item => item.id === remoteMember?.role_id);
