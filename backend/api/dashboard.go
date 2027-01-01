@@ -22,7 +22,12 @@ type dashboardResponse struct {
 		TimeZone string `json:"timeZone"`
 	} `json:"couple"`
 	UnreadMessages int `json:"unreadMessages"`
-	Guests         struct {
+	// Waiting counts people who used a shared link and need the couple's approval.
+	Waiting struct {
+		Guests    int `json:"guests"`
+		Committee int `json:"committee"`
+	} `json:"waiting"`
+	Guests struct {
 		Total           int `json:"total"`
 		Households      int `json:"households"`
 		Attending       int `json:"attending"`
@@ -92,6 +97,8 @@ func (a *API) dashboard(w http.ResponseWriter, r *http.Request) {
 	if profile, err := a.repo.GetProfile(wedding.ID, models.ProfileKeyAdmin); err == nil && profile.DisplayName != "" {
 		result.User.Name = profile.DisplayName
 	}
+	// The rest of the dashboard is still right when this count is missing.
+	result.Waiting.Guests, result.Waiting.Committee, _ = a.repo.WaitingCounts(wedding.ID)
 	// Pages that already hold the wedding's photos do not need one sent again.
 	if r.URL.Query().Get("image") == "no" {
 		result.StoryImage = ""

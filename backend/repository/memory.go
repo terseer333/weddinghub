@@ -28,6 +28,9 @@ type MemoryRepository struct {
 	auditLogs      []models.AuditLog
 	// invitationLinks maps the hash of an earlier link to its invitation.
 	invitationLinks map[string]string
+	sharedLinks     map[string]models.SharedLink
+	joinRequests    map[string]models.JoinRequest
+	whatsAppGroups  map[string]string
 }
 
 func NewMemoryRepository() *MemoryRepository {
@@ -40,6 +43,9 @@ func NewMemoryRepository() *MemoryRepository {
 		profiles:       make(map[profileRef]models.Profile),
 
 		invitationLinks: make(map[string]string),
+		sharedLinks:     make(map[string]models.SharedLink),
+		joinRequests:    make(map[string]models.JoinRequest),
+		whatsAppGroups:  make(map[string]string),
 	}
 }
 

@@ -133,18 +133,20 @@ func (t InvitationType) Role() Role {
 }
 
 type Invitation struct {
-	ID             string           `json:"id"`
-	Type           InvitationType   `json:"type"`
-	GuestName      string           `json:"guest_name"`
-	GuestEmail     string           `json:"guest_email,omitempty"`
-	GuestPhone     string           `json:"guest_phone,omitempty"`
-	CommitteeTitle string           `json:"committee_title,omitempty"`
-	MaxPartySize   int              `json:"max_party_size"`
-	Status         InvitationStatus `json:"status"`
-	TokenHash      string           `json:"-"`
-	ExpiresAt      *time.Time       `json:"expires_at,omitempty"`
-	CreatedAt      time.Time        `json:"created_at"`
-	RespondedAt    *time.Time       `json:"responded_at,omitempty"`
+	ID             string         `json:"id"`
+	Type           InvitationType `json:"type"`
+	GuestName      string         `json:"guest_name"`
+	GuestEmail     string         `json:"guest_email,omitempty"`
+	GuestPhone     string         `json:"guest_phone,omitempty"`
+	CommitteeTitle string         `json:"committee_title,omitempty"`
+	MaxPartySize   int            `json:"max_party_size"`
+	// Side is "bride" or "groom" when a guest was asked and answered.
+	Side        string           `json:"guest_side,omitempty"`
+	Status      InvitationStatus `json:"status"`
+	TokenHash   string           `json:"-"`
+	ExpiresAt   *time.Time       `json:"expires_at,omitempty"`
+	CreatedAt   time.Time        `json:"created_at"`
+	RespondedAt *time.Time       `json:"responded_at,omitempty"`
 }
 
 // CommitteeMember is created when a committee invitation is accepted. Membership is

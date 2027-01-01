@@ -13,6 +13,7 @@ var (
 	ErrExpired           = errors.New("invitation expired")
 	ErrInvalidStatus     = errors.New("invalid status transition")
 	ErrWrongRole         = errors.New("invitation role mismatch")
+	ErrFull              = errors.New("too many people for one wedding")
 	ErrResetTokenInvalid = errors.New("password reset token is invalid or used")
 	ErrResetTokenExpired = errors.New("password reset token has expired")
 )
@@ -42,6 +43,25 @@ type Repository interface {
 	// cancelOld is set, which is how an owner cuts off a link that reached the wrong person.
 	AddInvitationLink(weddingID, invitationID, hash string, cancelOld bool, at time.Time) (models.Invitation, error)
 	DeleteInvitation(weddingID, invitationID string) error
+	// Shared links, which many people open and fill in themselves, and the people waiting to be let in.
+	Sharing(weddingID string) (models.Sharing, error)
+	// WaitingCounts returns how many guests and committee members wait for approval.
+	WaitingCounts(weddingID string) (guests, committee int, err error)
+	// SaveSharedLink adds a link or updates it. ErrConflict means the wedding already has that link.
+	SaveSharedLink(link models.SharedLink) error
+	DeleteSharedLink(weddingID, linkID string) error
+	// SharedLinkByToken returns the link with its wedding. Only the wedding's own fields and events
+	// are loaded, because photos can add megabytes to a page that strangers open.
+	SharedLinkByToken(token string) (models.Wedding, models.SharedLink, error)
+	AddJoinRequest(request models.JoinRequest) error
+	JoinRequestByHash(hash string) (models.JoinRequest, error)
+	DeleteJoinRequest(weddingID, requestID string) error
+	// ApproveJoinRequest turns a waiting request into an answered invitation with the same link.
+	ApproveJoinRequest(weddingID, requestID string, at time.Time) (models.Invitation, error)
+	// Admit does the same for a guest who does not need approval.
+	Admit(request models.JoinRequest, at time.Time) (models.Invitation, error)
+	WhatsAppGroup(weddingID string) (string, error)
+	SetWhatsAppGroup(weddingID, link string) error
 	InvitationByHash(hash string) (models.Wedding, models.Invitation, error)
 	RespondToInvitation(hash string, status models.InvitationStatus, at time.Time) (models.Wedding, models.Invitation, error)
 	UpdateRSVP(hash string, rsvp models.RSVP) (models.Wedding, models.RSVP, error)

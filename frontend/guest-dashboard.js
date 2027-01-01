@@ -211,7 +211,7 @@ function showReply() {
 
 // Guests change their own reply here, without opening the invitation again.
 function openReply() {
-  const status = reply?.status === "not_attending" ? "not_attending" : "attending";
+  const status = ["not_attending", "maybe"].includes(reply?.status) ? reply.status : "attending";
   const size = Math.min(guest.partySize || 1, maxPartySize);
   const dialog = document.createElement("dialog");
   dialog.className = "reply-dialog";
@@ -219,7 +219,8 @@ function openReply() {
   dialog.innerHTML = `<form><h2 id="replyTitle">Update your RSVP</h2>
     <fieldset><legend>Will you be there?</legend>
     <label><input type="radio" name="status" value="attending" ${status === "attending" ? "checked" : ""}> Yes, I’m coming</label>
-    <label><input type="radio" name="status" value="not_attending" ${status === "not_attending" ? "checked" : ""}> Sorry, I can’t come</label></fieldset>
+    <label><input type="radio" name="status" value="not_attending" ${status === "not_attending" ? "checked" : ""}> Sorry, I can’t come</label>
+    <label><input type="radio" name="status" value="maybe" ${status === "maybe" ? "checked" : ""}> Not sure yet</label></fieldset>
     <div data-coming><label>How many people are coming, including you?<select name="size">${Array.from({ length: maxPartySize }, (_, index) => `<option ${index + 1 === size ? "selected" : ""}>${index + 1}</option>`).join("")}</select></label>
     <label>Food needs or allergies (optional)<input name="diet" maxlength="300"></label></div>
     <p role="alert" hidden></p><div class="reply-actions"><button type="submit">Save my reply</button><button type="button" data-close>Cancel</button></div></form>`;
@@ -227,7 +228,7 @@ function openReply() {
   const form = dialog.querySelector("form");
   const problem = form.querySelector("[role=alert]");
   form.elements.diet.value = reply?.dietary_notes || "";
-  const coming = () => form.elements.status.value === "attending";
+  const coming = () => form.elements.status.value !== "not_attending";
   const showFields = () => { form.querySelector("[data-coming]").hidden = !coming(); };
   form.addEventListener("change", showFields);
   showFields();

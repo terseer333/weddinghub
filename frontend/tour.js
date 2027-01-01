@@ -51,7 +51,7 @@
       target: '[data-view="committee"]',
       view: "committee",
       title: "Planning committee",
-      body: "Invite the people helping you plan. Members get their own private workspace with shared tasks, committee chat and assigned roles."
+      body: "Invite the people helping you plan. Members get their own private workspace with shared tasks, assigned roles and a link to your WhatsApp group."
     },
     {
       target: '[data-view="content"]',

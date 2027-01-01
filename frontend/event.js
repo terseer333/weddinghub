@@ -175,7 +175,6 @@ function openRSVP(mode) {
     content.innerHTML = `<p class="eyebrow">Join the planning team</p><h2>${mode === "attending" ? "Welcome to the committee!" : "We'll miss your help"}</h2>
       <p>Your response confirms you are joining this wedding as a committee member.</p><form id="rsvpForm" class="modal-form">
       <label>Your name<input value="${WH.escape(name)}" disabled></label>
-      ${mode === "attending" ? messageField : ""}
       <button class="button primary">Confirm response</button></form>`;
   } else {
     content.innerHTML = `<p class="eyebrow">Your response</p><h2>${mode === "attending" ? "Wonderful, we can't wait!" : "We'll miss you"}</h2>
@@ -219,10 +218,6 @@ async function submitResponse(event, mode, role = WeddingRoleSelector.selectedRo
   if (role === "guest" && message) {
     try { await API.sendMessage(token, message); }
     catch (error) { console.warn("Guest message could not be saved:", error); }
-  }
-  if (mode === "attending" && role === "committee" && message) {
-    try { await API.sendCommitteeMessage(remoteWeddingID(), message, token); }
-    catch (error) { console.warn("Committee message could not be saved:", error); }
   }
   if (role === "committee" && member) {
     member.invitationStatus = invitationStatus;

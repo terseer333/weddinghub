@@ -14,9 +14,7 @@
   const isAdmin = Boolean(API.adminToken() || API.sessionToken());
   let weddingID = localStorage.getItem("weddinghub_api_wedding_id") || data.wedding.id || "";
   let guestStats = {};
-  let chatSince = "";
-  let chatTimer = null;
-  let unreadCount = 0;
+  let whatsAppGroup = "";
   let profileAvatarDraft;
   const PROFILE_AVATAR_MAX = 320;
 
@@ -69,6 +67,7 @@
       wedding = data.wedding;
       WH.saveData(data);
       guestStats = view.guest_stats || computeGuestStats();
+      whatsAppGroup = view.whatsapp_group || "";
       return view;
     } catch (_) { return null; }
   }
@@ -133,6 +132,7 @@
       wedding = data.wedding;
       WH.saveData(data);
       guestStats = view.guest_stats || computeGuestStats();
+      whatsAppGroup = view.whatsapp_group || "";
       sessionStorage.setItem("weddinghub_wedding_id", weddingID);
     } catch (error) {
       console.warn("Committee authorization failed:", error);
@@ -142,11 +142,6 @@
     if (!person) return showGate();
     setupIdentity(person);
     WeddingRoleSelectorClear();
-    // The dashboard answer leaves the conversation out, so load its history before the first render.
-    data.committeeChat = [];
-    try { data.committeeChat = (await API.committeeChat(weddingID, undefined, token) || []).map(chatMessage); }
-    catch (_) { /* the next poll tries again */ }
-    startChatPolling();
     renderAll();
   }
 
@@ -171,7 +166,6 @@
     closeSidebar();
     history.replaceState(null, "", `#${target}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (name === "chat") markChatRead();
   }
   function openSidebar() {
     $("committeeSidebar").classList.add("open");
@@ -188,20 +182,13 @@
     $("committeeMenuButton").setAttribute("aria-label", "Open navigation");
   }
 
-  function renderAll() { renderOverview(); renderInformation(); renderEvents(); renderTasks(); renderAnnouncements(); renderPhotos(); renderChat(); renderProfile(); }
+  function renderAll() { renderOverview(); renderInformation(); renderEvents(); renderTasks(); renderAnnouncements(); renderPhotos(); renderGroup(); renderProfile(); }
 
   function paintAvatar(el, name, avatar) {
     if (!el) return;
     const image = WH.profileAvatar(avatar);
     if (image) el.innerHTML = `<img src="${WH.escape(image)}" alt="">`;
     else el.textContent = initials(name);
-  }
-
-  // chatAvatarMarkup prefers the author's saved profile photo over their initials.
-  function chatAvatarMarkup(message) {
-    const profile = WH.profileById(data, message.authorId);
-    const image = WH.profileAvatar(profile?.avatar);
-    return image ? `<img src="${WH.escape(image)}" alt="">` : WH.escape(initials(message.authorName || "C"));
   }
 
   function currentAvatar() {
@@ -312,64 +299,10 @@
     $("committeeStory").innerHTML = story.length ? story.map(s => `<div class="story-line"><small>${WH.escape(s.year)}</small><strong>${WH.escape(s.title)}</strong><p>${WH.escape(s.content)}</p></div>`).join("") : "<div class='empty-state'><span>✦</span><h3>No story yet</h3><p>The couple will share their story here.</p></div>";
   }
 
-  function renderChat() {
-    const messages = data.committeeChat || [];
-    const stream = $("committeeChatStream");
-    const last = messages[messages.length - 1];
-    $("chatMemberCount").textContent = `${messages.length} ${messages.length === 1 ? "message" : "messages"}`;
-    if (stream) stream.innerHTML = messages.length ? messages.map(message => `
-      <div class="chat-message ${message.authorRole === "admin" ? "admin" : ""}">
-        <span class="chat-avatar">${chatAvatarMarkup(message)}</span>
-        <div class="chat-bubble"><p><strong>${WH.escape(message.authorName || "Committee")}</strong>${message.authorRole === "admin" ? " <i>admin</i>" : ""}<time>${chatTime(message.createdAt)}</time></p><span>${WH.escape(message.body)}</span></div>
-      </div>`).join("") : '<p class="empty-inline">No messages yet — start the planning conversation.</p>';
-    requestAnimationFrame(() => { stream.scrollTop = stream.scrollHeight; });
-    chatSince = maxChatTime();
-  }
-
-  function chatTime(value) { return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; }
-  function maxChatTime() {
-    const messages = data.committeeChat || [];
-    let max = "";
-    messages.forEach(m => { if (m.createdAt && (!max || m.createdAt > max)) max = m.createdAt; });
-    return max;
-  }
-  function chatMessage(m) {
-    return { id: m.id, authorId: m.author_id || m.author_name, authorName: m.author_name, authorRole: m.author_role, body: m.body, createdAt: m.created_at };
-  }
-  function appendMessages(incoming) {
-    if (!incoming?.length) return;
-    let added = 0;
-    const existing = new Set((data.committeeChat || []).map(m => m.id));
-    incoming.map(chatMessage).forEach(message => {
-      if (existing.has(message.id)) return;
-      data.committeeChat = data.committeeChat || [];
-      data.committeeChat.push(message);
-      existing.add(message.id);
-      added++;
-    });
-    if (added) {
-      WH.saveData(data);
-      const chatActive = document.querySelector(".committee-view.active")?.id === "view-chat";
-      renderChat();
-      if (!chatActive) bumpUnread(added);
-    }
-  }
-  function bumpUnread(count) {
-    unreadCount += count;
-    const link = document.querySelector('.committee-link[data-view="chat"]');
-    if (link) link.dataset.badge = String(unreadCount);
-  }
-  function markChatRead() {
-    unreadCount = 0;
-    document.querySelector('.committee-link[data-view="chat"]')?.removeAttribute("data-badge");
-  }
-  function startChatPolling() {
-    if (chatTimer) clearInterval(chatTimer);
-    chatTimer = setInterval(async () => {
-      if (!weddingID) return;
-      try { const incoming = await API.committeeChat(weddingID, chatSince || undefined, token); appendMessages(incoming); }
-      catch (_) { /* transient */ }
-    }, 5000);
+  // The committee talks in its own WhatsApp group, once the couple or planner has added the link.
+  function renderGroup() {
+    $$("[data-group-link]").forEach(link => { link.hidden = !whatsAppGroup; if (whatsAppGroup) link.href = whatsAppGroup; });
+    $("committeeGroupNote").textContent = whatsAppGroup ? "Members of the group can see your phone number." : "The couple has not added a WhatsApp group yet.";
   }
 
   function modalContent() { return $("committeeModalContent"); }
@@ -457,7 +390,6 @@
   $("committeeSidebarClose").onclick = closeSidebar;
   $("committeeBackdrop").onclick = closeSidebar;
   document.addEventListener("keydown", event => { if (event.key === "Escape") closeSidebar(); });
-  $("openChatFromOverview").onclick = () => openView("chat");
   const profileButton = $("committeeProfileButton");
   if (profileButton) profileButton.onclick = () => openView("profile");
   const profileForm = $("committeeProfileForm");
@@ -490,18 +422,6 @@
       if (announcementButton.dataset.announcementAction === "delete") return deleteAnnouncement(announcementButton.dataset.id);
     }
   });
-
-  $("committeeChatForm").onsubmit = async event => {
-    event.preventDefault();
-    const input = $("committeeChatInput");
-    const body = input.value.trim();
-    if (!body) return;
-    try { await API.sendCommitteeMessage(weddingID, body, token); }
-    catch (error) { reportAPIError(error); return; }
-    input.value = "";
-    try { appendMessages(await API.committeeChat(weddingID, chatSince || undefined, token)); }
-    catch (_) { /* it is sent; the next poll shows it */ }
-  };
 
   initialize();
   if (location.hash) openView(location.hash.slice(1));

@@ -1,0 +1,31 @@
+/* The page behind a shared invitation link: the invitation, a short form, then a thank-you.
+   Colours and buttons come from guest-dashboard.css. */
+.join-body { min-height: 100svh; background: var(--panel); }
+.guest-body.join-body main { display: grid; min-height: 100svh; box-sizing: border-box; padding: 28px 18px 84px; place-items: center; }
+.guest-body.join-body main > section { width: 100%; max-width: 500px; padding: 0; }
+.join-loading { color: var(--soft); }
+.join-card { display: flex; justify-content: center; }
+.join-open { position: sticky; z-index: 5; bottom: 0; display: grid; margin-top: 18px; padding: 12px 0; background: linear-gradient(transparent, var(--panel) 30%); }
+.join-open .guest-button { min-height: 54px; font-size: 17px; }
+.guest-body.join-body main > .join-panel { padding: clamp(24px, 6vw, 40px); border: 1px solid var(--rule); border-radius: 18px; background: var(--page); }
+.join-panel h1, .join-panel h2 { margin: 0; color: var(--green-text); font-size: clamp(32px, 8vw, 42px); font-weight: 500; line-height: 1.12; text-align: left; }
+.join-panel > p { margin: 12px 0 0; color: var(--soft); }
+.join-panel h1:focus { outline: none; }
+.join-panel.centred, .join-panel.centred h1 { text-align: center; }
+.join-couple { color: var(--gold-text) !important; font-weight: 600; }
+.join-form { display: grid; gap: 20px; margin-top: 26px; }
+.join-form label, .join-form legend { font-weight: 600; }
+.join-form > label, .join-form > div > label { display: grid; gap: 7px; }
+.join-form small { color: var(--soft); font-size: 14px; font-weight: 400; }
+.join-form :is(input:not([type=radio]), select, textarea) { width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border: 1px solid #a9aea6; border-radius: 10px; background: var(--field); color: inherit; font: inherit; font-weight: 400; }
+.join-form textarea { min-height: 96px; resize: vertical; }
+.join-form fieldset { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; margin: 0; padding: 0; border: 0; }
+.join-form legend { margin-bottom: 9px; padding: 0; }
+.join-form fieldset label { display: flex; min-height: 50px; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; border: 1px solid #a9aea6; border-radius: 10px; background: var(--field); cursor: pointer; }
+.join-form fieldset label:has(:checked) { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.join-form input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: #183d31; }
+.join-form [role=alert] { margin: 0; padding: 12px 14px; border-radius: 10px; background: #f6e4e1; color: #7f332c; }
+.join-actions { display: grid; gap: 10px; margin-top: 26px; }
+.join-form .join-actions { margin-top: 4px; }
+.join-actions .guest-button:disabled { opacity: .6; }
+.join-again { margin-top: 4px; border: 0; background: none; color: var(--green-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }

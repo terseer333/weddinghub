@@ -39,6 +39,7 @@ type API struct {
 	userLoginGuard *loginGuard
 	passwordMailer mailer.PasswordMailer
 	resetLimiter   *passwordResetLimiter
+	joinLimiter    *joinLimiter
 	// google is nil until Google sign-in is configured.
 	google *googleSignIn
 }
@@ -89,6 +90,7 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 		userLoginGuard: newLoginGuard(),
 		passwordMailer: passwordMailer,
 		resetLimiter:   newPasswordResetLimiter(),
+		joinLimiter:    &joinLimiter{entries: make(map[string]resetLimitEntry)},
 		google:         googleFromEnv(),
 	}
 	mux := http.NewServeMux()
@@ -119,6 +121,13 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 	mux.HandleFunc("DELETE /api/owner/invitations/{invitationID}", a.deleteOwnerInvitation)
 	mux.HandleFunc("POST /api/owner/invitations/{invitationID}/refresh-link", a.refreshOwnerInvitationLink)
 	mux.HandleFunc("POST /api/owner/invitations/{invitationID}/send", a.sendOwnerInvitation)
+	mux.HandleFunc("GET /api/owner/sharing", a.ownerSharing)
+	mux.HandleFunc("POST /api/owner/shared-links", a.createSharedLink)
+	mux.HandleFunc("PUT /api/owner/shared-links/{linkID}", a.updateSharedLink)
+	mux.HandleFunc("DELETE /api/owner/shared-links/{linkID}", a.deleteSharedLink)
+	mux.HandleFunc("POST /api/owner/join-requests/{requestID}/approve", a.approveJoinRequest)
+	mux.HandleFunc("DELETE /api/owner/join-requests/{requestID}", a.declineJoinRequest)
+	mux.HandleFunc("PUT /api/owner/whatsapp-group", a.setWhatsAppGroup)
 	mux.HandleFunc("POST /api/owner/photos", a.saveOwnerPhoto)
 	mux.HandleFunc("PATCH /api/owner/photos/{photoID}", a.setOwnerPhotoStatus)
 	mux.HandleFunc("DELETE /api/owner/photos/{photoID}", a.deleteOwnerPhoto)
@@ -161,6 +170,10 @@ func newHandler(repo repository.Repository, allowedOrigins string, allowLoopback
 	mux.HandleFunc("GET /api/invitations/{token}", a.getInvitation)
 	mux.HandleFunc("POST /api/invitations/{token}/accept", a.acceptInvitation)
 	mux.HandleFunc("POST /api/invitations/{token}/decline", a.declineInvitation)
+	// Shared links, open to anyone who holds one.
+	mux.HandleFunc("GET /api/join/{link}", a.getJoin)
+	mux.HandleFunc("POST /api/join/{link}", a.submitJoin)
+	mux.HandleFunc("GET /api/join-status/{token}", a.joinStatus)
 	// Guest routes require an accepted guest-type invitation.
 	mux.HandleFunc("GET /api/guest/{token}/dashboard", a.guestDashboard)
 	mux.HandleFunc("PUT /api/guest/{token}/rsvp", a.updateRSVP)
@@ -888,6 +901,8 @@ type committeeDashboardView struct {
 	Tasks         []models.PlanningTask    `json:"planning_tasks"`
 	Announcements []models.Announcement    `json:"announcements"`
 	GuestStats    guestStats               `json:"guest_stats"`
+	// WhatsAppGroup is sent here only, after requireCommittee, and never to guests.
+	WhatsAppGroup string `json:"whatsapp_group"`
 	// Profile is the calling actor's own profile; Profiles carries every stored
 	// profile so the workspace can show committee avatars beside names.
 	Profile  models.Profile   `json:"profile"`
@@ -918,6 +933,8 @@ func (a *API) committeeDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	view.GuestStats = computeGuestStats(wedding)
+	// The workspace is still useful without the group button, so a failure here does not block it.
+	view.WhatsAppGroup, _ = a.repo.WhatsAppGroup(wedding.ID)
 	writeJSON(w, http.StatusOK, view)
 }
 

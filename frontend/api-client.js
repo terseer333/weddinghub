@@ -592,6 +592,18 @@
   async function deleteOwnerTask(id) {
     return request(`/api/owner/tasks/${encodeURIComponent(id)}`, { method: "DELETE", headers: sessionHeader() });
   }
+  // Shared links, the people waiting for approval, and the committee's WhatsApp group. Every change
+  // answers with the whole current state.
+  const sharingCall = (path, method = "GET", body) => request(`/api/owner/${path}`, { method, headers: sessionHeader(), body: body && JSON.stringify(body) });
+  const ownerSharing = {
+    load: () => sharingCall("sharing"),
+    createLink: link => sharingCall("shared-links", "POST", link),
+    updateLink: (id, link) => sharingCall(`shared-links/${encodeURIComponent(id)}`, "PUT", link),
+    deleteLink: id => sharingCall(`shared-links/${encodeURIComponent(id)}`, "DELETE"),
+    approve: id => sharingCall(`join-requests/${encodeURIComponent(id)}/approve`, "POST"),
+    decline: id => sharingCall(`join-requests/${encodeURIComponent(id)}`, "DELETE"),
+    saveWhatsAppGroup: link => sharingCall("whatsapp-group", "PUT", { link })
+  };
   async function createOwnerCommitteeRole(role) {
     return request("/api/owner/committee/roles", { method: "POST", headers: sessionHeader(), body: JSON.stringify(role) });
   }
@@ -638,6 +650,9 @@
   }
   async function updateRSVP(token, status, partySize, dietaryNotes = "") { return request(`/api/guest/${encodeURIComponent(token)}/rsvp`, { method: "PUT", body: JSON.stringify({ status, party_size: partySize, dietary_notes: dietaryNotes }) }); }
   async function invitation(token) { return request(`/api/invitations/${encodeURIComponent(token)}`); }
+  async function sharedInvitation(link) { return request(`/api/join/${encodeURIComponent(link)}`); }
+  async function join(link, details) { return request(`/api/join/${encodeURIComponent(link)}`, { method: "POST", body: JSON.stringify(details) }); }
+  async function joinStatus(token) { return request(`/api/join-status/${encodeURIComponent(token)}`); }
   async function dashboard(token) { return request(`/api/guest/${encodeURIComponent(token)}/dashboard`); }
   async function sendMessage(token, message) { return request(`/api/guest/${encodeURIComponent(token)}/messages`, { method: "POST", body: JSON.stringify({ message }) }); }
 
@@ -701,13 +716,6 @@
   async function committeeDashboard(weddingID, token) {
     return request(`/api/weddings/${encodeURIComponent(weddingID)}/committee/dashboard`, { headers: authHeader(token || committeeToken()) });
   }
-  async function committeeChat(weddingID, since, token) {
-    const suffix = since ? `?since=${encodeURIComponent(since)}` : "";
-    return request(`/api/weddings/${encodeURIComponent(weddingID)}/committee/chat${suffix}`, { headers: authHeader(token || committeeToken()) });
-  }
-  async function sendCommitteeMessage(weddingID, message, token) {
-    return request(`/api/weddings/${encodeURIComponent(weddingID)}/committee/chat`, { method: "POST", headers: authHeader(token || committeeToken()), body: JSON.stringify({ message }) });
-  }
   async function createTask(weddingID, task, token) {
     return request(`/api/weddings/${encodeURIComponent(weddingID)}/committee/tasks`, { method: "POST", headers: authHeader(token || committeeToken()), body: JSON.stringify(task) });
   }
@@ -763,12 +771,12 @@
     createOwnerInvitation, updateOwnerInvitation, deleteOwnerInvitation, refreshOwnerInvitationLink, sendOwnerInvitation,
     createOwnerTask, updateOwnerTask, deleteOwnerTask, setOwnerMessageRead, deleteOwnerMessage,
     createOwnerCommitteeRole, deleteOwnerCommitteeRole, updateOwnerCommitteeMember, deleteOwnerCommitteeMember,
-    addGuest, sendInvitation, respond, updateRSVP, invitation, dashboard, sendMessage,
+    addGuest, sendInvitation, respond, updateRSVP, invitation, ownerSharing, sharedInvitation, join, joinStatus, dashboard, sendMessage,
     forgotPassword, resetPassword,
     signup, login, google, finishGoogle, authProviders, clearWorkspace, logout, currentUser, sessionToken, clearSession, startWedding,
     adminLogin, adminLogout, adminMe, adminDashboard, adminUsers, adminSetUserStatus, adminDeleteUser,
     adminWeddings, adminSetWeddingStatus, adminDeleteWedding, adminAuditLogs, adminLoginAttempts,
-    adminOverview, adminRoster, committeeDashboard, committeeChat, sendCommitteeMessage, createTask, updateTask, deleteTask,
+    adminOverview, adminRoster, committeeDashboard, createTask, updateTask, deleteTask,
     createAnnouncement, updateAnnouncement, deleteAnnouncement,
     saveCardConfig, getCardConfig, createCommitteeRole, deleteCommitteeRole, updateCommitteeMember, deleteCommitteeMember,
     profile, saveProfile,

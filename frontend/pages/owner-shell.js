@@ -150,14 +150,18 @@
   function showNotifications(summary) {
     const unread = summary?.unreadMessages || 0;
     const due = summary?.committee?.tasksDueToday || 0;
+    const guests = summary?.waiting?.guests || 0, helpers = summary?.waiting?.committee || 0;
+    const attention = unread || due || guests || helpers;
     const items = [];
+    if (guests) items.push(["/guests", `${guests} ${guests === 1 ? "guest is" : "guests are"} waiting for your approval`, "Open your guest list"]);
+    if (helpers) items.push(["/committee", `${helpers} ${helpers === 1 ? "person wants" : "people want"} to join your committee`, "Open your committee"]);
     if (unread) items.push(["/messages", `${unread} unread guest ${unread === 1 ? "message" : "messages"}`, "Open your messages"]);
     if (due) items.push(["/committee", `${due} ${due === 1 ? "task is" : "tasks are"} due today`, "Open your tasks"]);
     (summary?.activity || []).filter(item => item.text !== "left a guest message").forEach(item => items.push(["/guests", `${item.name} ${item.text}`, item.time]));
     app.querySelector("#notification-menu").innerHTML = `<strong>Notifications</strong>${items.map(([href, title, note]) => `<a href="${href}"><span>${esc(title)}</span><small>${esc(note)}</small></a>`).join("") || "<p>Nothing new. Guest replies and messages will show here.</p>"}`;
     app.querySelector("#notification-button > span")?.remove();
-    app.querySelector("#notification-button").insertAdjacentHTML("beforeend", unread || due ? "<span></span>" : "");
-    app.querySelector("#notification-button").setAttribute("aria-label", unread || due ? "Notifications, something needs your attention" : "Notifications");
+    app.querySelector("#notification-button").insertAdjacentHTML("beforeend", attention ? "<span></span>" : "");
+    app.querySelector("#notification-button").setAttribute("aria-label", attention ? "Notifications, something needs your attention" : "Notifications");
   }
   showNotifications(null);
   app.querySelector("#logout-button").addEventListener("click", async () => { try { await api.logout(); } finally { login(); } });

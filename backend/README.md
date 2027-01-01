@@ -104,6 +104,17 @@ Optional scalar fields use `omitempty`. The four content arrays are always prese
 
 ### Invitation delivery
 
+### Shared links
+
+One link can be given to many people, who fill in their own details. Its address is `/join?link=...`.
+
+- `GET /api/join/{link}` returns what the invitation and its form need, `404` for an unknown link and `410` for one that is turned off.
+- `POST /api/join/{link}` takes `name`, `phone`, `email` and, for guests, `reply` (`attending`, `maybe`, `not_attending`), `party_size`, `guest_side` and `message`. It returns a personal token and the state `waiting` or `joined`. Committee members always wait.
+- `GET /api/join-status/{token}` returns that state, or `404` once the request was declined.
+- Owners use `GET /api/owner/sharing`, `/api/owner/shared-links`, `/api/owner/join-requests/{id}` and `PUT /api/owner/whatsapp-group`. Every change returns the full sharing state. The group link is only sent to the owner and to approved committee members.
+
+Waiting people are kept in `join_requests`, apart from guests and members, until they are approved. The committee chat endpoints and messages still exist, but the pages no longer show them.
+
 `POST /api/weddings/{weddingID}/invitations/{invitationID}/send` delivers an existing invitation. It is admin-authenticated and takes:
 
 ```json
@@ -184,7 +195,7 @@ This is an API foundation, **not complete production authentication or authoriza
 
 The API requires PostgreSQL and fails fast without it; there is no in-memory fallback. `repository.NewPostgresRepository` opens the connection pool, verifies connectivity with a ping, and applies the embedded migrations in `repository/migrations` before serving traffic. Applied migrations are recorded in `schema_migrations`, so startup is idempotent.
 
-The wedding aggregate is normalized into `users`, `sessions`, `weddings`, `wedding_admins`, `committee_roles`, `guests`, `committee_members`, `invitations`, `events`, `photos`, `story_sections`, `announcements`, `planning_tasks`, `committee_messages`, `rsvps`, and `guest_messages`. Every child table carries a `wedding_id` foreign key with `ON DELETE CASCADE`, so deleting a wedding removes its whole aggregate.
+The wedding aggregate is normalized into `users`, `sessions`, `weddings`, `wedding_admins`, `committee_roles`, `guests`, `committee_members`, `invitations`, `events`, `photos`, `story_sections`, `announcements`, `planning_tasks`, `committee_messages`, `rsvps`, `guest_messages`, `shared_links`, and `join_requests`. Every child table carries a `wedding_id` foreign key with `ON DELETE CASCADE`, so deleting a wedding removes its whole aggregate.
 
 Storage guarantees:
 

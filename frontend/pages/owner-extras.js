@@ -111,13 +111,13 @@
     dialog.showModal();
   }
 
-  let chatTimer;
   async function committee() {
-    root.innerHTML = `${intro("Planning", "Planning committee", "Invite helpers, share out the tasks, and talk to your team in one place.", '<div class="owner-actions"><button class="owner-button primary" id="invite-member" type="button">Invite helper</button><button class="owner-button" id="add-task" type="button">Add task</button></div>')} ${state}`;
+    root.innerHTML = `${intro("Planning", "Planning committee", "Invite helpers, share out the tasks, and bring your team together on WhatsApp.", '<div class="owner-actions"><button class="owner-button primary" id="invite-member" type="button">Invite helper</button><button class="owner-button" id="add-task" type="button">Add task</button></div>')} ${state}`;
     try {
       let data = await owner.loadWorkspace(); ready(); const box = document.getElementById("extra-main");
       box.classList.remove("owner-card");
-      const inviteTokens = new Map();
+      const inviteTokens = new Map(), sharing = window.WeddingHubSharing;
+      let shared;
       const waiting = () => (data.invitations || []).filter(invitation => invitation.type === "committee" && invitation.status !== "accepted");
       const members = () => data.committee_members || [];
       const tasks = () => data.planning_tasks || [];
@@ -143,15 +143,9 @@
       function draw() {
         const order = [...tasks()].sort((a, b) => (a.status === "done") - (b.status === "done") || (a.due_on || "9999").localeCompare(b.due_on || "9999"));
         const done = tasks().filter(task => task.status === "done").length;
-        box.innerHTML = `<div class="owner-grid"><article class="owner-card half"><div class="owner-card-head"><div><h2>Your team</h2><p>Helpers open their own workspace with a private link.</p></div></div><div class="owner-list">${members().map(m => `<article class="owner-row"><div class="owner-row-main"><strong>${esc(m.name)}</strong><p>${esc(m.title || "Committee member")}${m.email ? ` · ${esc(m.email)}` : ""}</p>${m.invitation_id ? link(m.invitation_id) : ""}</div><div class="owner-row-actions">${m.invitation_id ? `<button type="button" data-copy-committee-invite="${esc(m.invitation_id)}">Copy link</button>` : ""}<button type="button" data-remove-member="${esc(m.id)}">Remove</button></div></article>`).join("")}${waiting().map(invitation => `<article class="owner-row"><div class="owner-row-main"><strong>${esc(invitation.guest_name)}</strong><p>${esc(invitation.committee_title || "Committee member")}${invitation.guest_email ? ` · ${esc(invitation.guest_email)}` : ""}</p>${link(invitation.id)}</div><span class="owner-badge ${esc(invitation.status)}">${invitation.status === "declined" ? "Declined" : "Invited"}</span><div class="owner-row-actions"><button type="button" data-copy-committee-invite="${esc(invitation.id)}">Copy link</button><button type="button" data-remove-invite="${esc(invitation.id)}">Remove</button></div></article>`).join("")}${members().length || waiting().length ? "" : '<p class="owner-empty"><strong>No helpers yet</strong>Invite a friend, relative or colleague to share the work.</p>'}</div></article>
-          <article class="owner-card half"><div class="owner-card-head"><div><h2>Team chat</h2><p>Only you and your helpers can read this.</p></div></div><div class="committee-chat-list" id="chat-list" role="log" aria-label="Team chat"></div><form class="committee-chat-form" id="chat-form"><input class="owner-control" name="message" maxlength="2000" aria-label="Message to your team" placeholder="Write to your team" autocomplete="off" required><button class="owner-button primary" type="submit">Send</button></form></article>
+        box.innerHTML = `<div class="owner-grid">${shared === undefined ? "" : sharing.requests(shared, "committee", data)}<article class="owner-card half"><div class="owner-card-head"><div><h2>Your team</h2><p>Helpers open their own workspace with a private link.</p></div></div><div class="owner-list">${members().map(m => `<article class="owner-row"><div class="owner-row-main"><strong>${esc(m.name)}</strong><p>${esc(m.title || "Committee member")}${m.email ? ` · ${esc(m.email)}` : ""}</p>${m.invitation_id ? link(m.invitation_id) : ""}</div><div class="owner-row-actions">${m.invitation_id ? `<button type="button" data-copy-committee-invite="${esc(m.invitation_id)}">Copy link</button>` : ""}<button type="button" data-remove-member="${esc(m.id)}">Remove</button></div></article>`).join("")}${waiting().map(invitation => `<article class="owner-row"><div class="owner-row-main"><strong>${esc(invitation.guest_name)}</strong><p>${esc(invitation.committee_title || "Committee member")}${invitation.guest_email ? ` · ${esc(invitation.guest_email)}` : ""}</p>${link(invitation.id)}</div><span class="owner-badge ${esc(invitation.status)}">${invitation.status === "declined" ? "Declined" : "Invited"}</span><div class="owner-row-actions"><button type="button" data-copy-committee-invite="${esc(invitation.id)}">Copy link</button><button type="button" data-remove-invite="${esc(invitation.id)}">Remove</button></div></article>`).join("")}${members().length || waiting().length ? "" : '<p class="owner-empty"><strong>No helpers yet</strong>Invite a friend, relative or colleague to share the work.</p>'}</div></article>
+          ${shared === undefined ? "" : sharing.group(shared) + sharing.teamLinks(shared, data)}
           <article class="owner-card"><div class="owner-card-head"><div><h2>Tasks</h2><p>${tasks().length ? `${done} of ${tasks().length} done` : "Keep track of what has to happen, and who is doing it."}</p></div></div><div class="owner-list">${order.map(t => `<article class="owner-row" data-searchable><div class="owner-row-main"><strong>${esc(t.title)}</strong><p>${esc(t.assigned_to || "Nobody assigned")} · ${dueText(t)}</p>${t.details ? `<small>${esc(t.details)}</small>` : ""}</div><span class="owner-badge ${t.status === "done" ? "published" : "pending"}">${statusName[t.status] || "To do"}</span><div class="owner-row-actions"><button type="button" data-toggle-task="${esc(t.id)}">${t.status === "done" ? "Reopen" : "Mark done"}</button><button type="button" data-edit-task="${esc(t.id)}">Edit</button><button type="button" data-remove-task="${esc(t.id)}">Delete</button></div></article>`).join("") || '<p class="owner-empty"><strong>No tasks yet</strong>Add the first thing that needs doing.</p>'}</div></article></div>`;
-        drawChat(data.committee_chat || []);
-      }
-      function drawChat(messages) {
-        const list = document.getElementById("chat-list");
-        list.innerHTML = messages.map(m => `<article class="${m.author_role === "admin" ? "mine" : ""}"><strong>${m.author_role === "admin" ? "You" : esc(m.author_name)}</strong><small>${esc(new Date(m.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</small><p>${esc(m.body)}</p></article>`).join("") || '<p class="owner-hint">No messages yet. Say hello to your team.</p>';
-        list.scrollTop = list.scrollHeight;
       }
       function taskForm(task) {
         const names = [...new Set([...members().map(m => m.name), task?.assigned_to].filter(Boolean))];
@@ -169,27 +163,13 @@
         await reload(); await copyCommitteeInvite(created.invitation.id);
       });
       document.getElementById("add-task").onclick = () => taskForm();
-      box.addEventListener("submit", async event => {
-        if (event.target.id !== "chat-form") return;
-        event.preventDefault();
-        const input = event.target.elements.message, button = event.target.querySelector("button"), message = input.value.trim();
-        if (!message) return;
-        button.disabled = true;
-        try {
-          await owner.api.sendCommitteeMessage(data.id, message, owner.api.sessionToken());
-          input.value = "";
-          data.committee_chat = await owner.api.committeeChat(data.id, "", owner.api.sessionToken()) || [];
-          drawChat(data.committee_chat);
-        } catch (error) { owner.toast(error.message || "Your message was not sent.", "error"); }
-        finally { button.disabled = false; input.focus(); }
-      });
       box.addEventListener("click", async event => {
         const pick = name => event.target.closest(`[data-${name}]`)?.getAttribute(`data-${name}`);
         const copy = pick("copy-committee-invite"), member = pick("remove-member"), invite = pick("remove-invite"), toggle = pick("toggle-task"), edit = pick("edit-task"), remove = pick("remove-task");
         try {
           if (copy) await copyCommitteeInvite(copy);
           else if (edit) taskForm(tasks().find(task => task.id === edit));
-          else if (member && confirm("Remove this helper? Their link stops working.")) { await owner.api.deleteOwnerCommitteeMember(member); await reload(); }
+          else if (member && confirm(`Remove this helper? Their link stops working.${shared?.whatsapp_group ? " Remove them from the WhatsApp group too: WeddingHub cannot do that for you." : ""}`)) { await owner.api.deleteOwnerCommitteeMember(member); await reload(); }
           else if (invite && confirm("Remove this invitation? The link stops working.")) { await owner.api.deleteOwnerInvitation(invite); await reload(); }
           else if (toggle) {
             const { title, details = "", assigned_to = "", due_on = "", status } = tasks().find(task => task.id === toggle);
@@ -198,15 +178,8 @@
         } catch (error) { owner.toast(error.message || "That did not work. Try again.", "error"); }
       });
       draw();
-      // New messages from helpers appear while the page is open, without disturbing a half-written one.
-      clearInterval(chatTimer);
-      chatTimer = setInterval(async () => {
-        if (document.hidden) return;
-        try {
-          const latest = await owner.api.committeeChat(data.id, "", owner.api.sessionToken()) || [];
-          if (latest.length !== (data.committee_chat || []).length) { data.committee_chat = latest; drawChat(latest); }
-        } catch (_) { /* The next check tries again. */ }
-      }, 20000);
+      sharing.wire(box, () => data, async (state, letIn) => { shared = state; if (letIn) data = await owner.loadWorkspace(); draw(); });
+      sharing.load().then(state => { shared = state; draw(); });
     } catch (e) { failed(e); }
   }
 

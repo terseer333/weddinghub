@@ -358,7 +358,7 @@ func loadCommitteeRoles(ctx context.Context, q querier, w *models.Wedding) error
 
 func loadInvitations(ctx context.Context, q querier, w *models.Wedding) error {
 	rows, err := q.QueryContext(ctx, `SELECT id, invitation_type, guest_name, guest_email, guest_phone, committee_title,
-		max_party_size, status, token_hash, expires_at, created_at, responded_at
+		max_party_size, status, token_hash, expires_at, created_at, responded_at, guest_side
 		FROM invitations WHERE wedding_id = $1 ORDER BY position, created_at, id`, w.ID)
 	if err != nil {
 		return mapError(err)
@@ -368,7 +368,7 @@ func loadInvitations(ctx context.Context, q querier, w *models.Wedding) error {
 		var invitation models.Invitation
 		if err := rows.Scan(&invitation.ID, &invitation.Type, &invitation.GuestName, &invitation.GuestEmail, &invitation.GuestPhone,
 			&invitation.CommitteeTitle, &invitation.MaxPartySize, &invitation.Status, &invitation.TokenHash,
-			&invitation.ExpiresAt, &invitation.CreatedAt, &invitation.RespondedAt); err != nil {
+			&invitation.ExpiresAt, &invitation.CreatedAt, &invitation.RespondedAt, &invitation.Side); err != nil {
 			return mapError(err)
 		}
 		w.Invitations = append(w.Invitations, invitation)
@@ -758,10 +758,10 @@ func invitationByHash(ctx context.Context, q querier, hash string) (string, mode
 		invitation models.Invitation
 	)
 	err := q.QueryRowContext(ctx, `SELECT wedding_id, id, invitation_type, guest_name, guest_email, guest_phone, committee_title,
-		max_party_size, status, token_hash, expires_at, created_at, responded_at FROM invitations WHERE `+invitationForLink, hash).
+		max_party_size, status, token_hash, expires_at, created_at, responded_at, guest_side FROM invitations WHERE `+invitationForLink, hash).
 		Scan(&weddingID, &invitation.ID, &invitation.Type, &invitation.GuestName, &invitation.GuestEmail, &invitation.GuestPhone,
 			&invitation.CommitteeTitle, &invitation.MaxPartySize, &invitation.Status, &invitation.TokenHash,
-			&invitation.ExpiresAt, &invitation.CreatedAt, &invitation.RespondedAt)
+			&invitation.ExpiresAt, &invitation.CreatedAt, &invitation.RespondedAt, &invitation.Side)
 	if err != nil {
 		return "", models.Invitation{}, mapError(err)
 	}
@@ -1670,11 +1670,11 @@ func insertAllChildren(ctx context.Context, tx *sql.Tx, w models.Wedding) error 
 
 func insertInvitation(ctx context.Context, tx *sql.Tx, weddingID string, invitation models.Invitation, position int) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO invitations (id, wedding_id, invitation_type, guest_name, guest_email, guest_phone,
-		committee_title, max_party_size, status, token_hash, expires_at, created_at, responded_at, position)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+		committee_title, max_party_size, status, token_hash, expires_at, created_at, responded_at, position, guest_side)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
 		invitation.ID, weddingID, invitation.Type, invitation.GuestName, invitation.GuestEmail, invitation.GuestPhone,
 		invitation.CommitteeTitle, invitation.MaxPartySize, invitation.Status, invitation.TokenHash,
-		invitation.ExpiresAt, invitation.CreatedAt, invitation.RespondedAt, position)
+		invitation.ExpiresAt, invitation.CreatedAt, invitation.RespondedAt, position, invitation.Side)
 	return mapError(err)
 }
 

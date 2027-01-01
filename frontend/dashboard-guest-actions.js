@@ -115,7 +115,7 @@ function openAddCommitteeMemberModal() {
   const form = `
     <p class="eyebrow">Planning Team</p>
     <h2>Invite Committee Member</h2>
-    <p class="modal-intro">Committee members receive private workspace access to manage schedules, tasks, and team chat.</p>
+    <p class="modal-intro">Committee members receive private workspace access to manage schedules and tasks.</p>
     <form id="committeeMemberForm" class="modal-form">
       <label>Full name<input name="name" required autocomplete="name" placeholder="e.g. Jane Doe"></label>
       <label>Email address<input name="email" type="email" autocomplete="email" placeholder="jane@example.com"></label>
