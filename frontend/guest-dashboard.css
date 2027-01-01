@@ -39,7 +39,6 @@ html[data-theme="dark"] .guest-body {
 
 /* Welcome */
 .guest-hero { display: grid; min-height: min(calc(100svh - 68px), 820px); align-items: center; padding: 48px clamp(20px, 5vw, 72px); background: var(--panel); }
-.guest-hero.has-photo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); }
 .hero-copy { min-width: 0; container-type: inline-size; text-align: center; }
 .hero-welcome { margin: 0 0 28px; color: var(--soft); font-size: 17px; }
 .hero-copy h1 { margin: 0; color: var(--green-text); --size: clamp(58px, 7vw, 104px); font-size: min(var(--size), calc(180cqw / var(--longest, 1))); font-weight: 500; line-height: .98; }
@@ -47,9 +46,7 @@ html[data-theme="dark"] .guest-body {
 .hero-copy h1 b { display: block; font-weight: inherit; }
 .hero-copy h1 i { display: block; margin: 4px 0; color: var(--gold); font-size: .62em; font-weight: 400; line-height: 1; }
 .hero-date { margin: 26px 0 0; font-size: 17px; font-weight: 500; }
-.guest-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
 .whole-photo { display: block; width: 100%; height: auto; border-radius: 12px; }
-.hero-photo { width: min(100%, calc(min(100svh - 164px, 720px) * var(--ratio, .8))); margin: 0 auto; }
 
 /* Bride and groom: both photos share one height, and each takes the width its shape needs. */
 .guest-body main > section { padding: clamp(64px, 9vw, 112px) clamp(20px, 5vw, 72px); scroll-margin-top: 68px; }
@@ -153,11 +150,9 @@ html[data-theme="dark"] .reply-dialog [role="alert"] { color: #e7a49b; }
   .guest-links.open { display: flex; }
   .guest-links a { padding: 13px 0; font-size: 17px; }
 }
-/* Phones: the photo comes first, and the couple stand one above the other so each photo is large. */
+/* Phones: the couple stand one above the other so each photo is large. */
 @media (max-width: 700px) {
   .guest-hero { min-height: 0; padding-block: 56px 60px; }
-  .guest-hero.has-photo { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 20px; }
-  .has-photo .hero-photo { order: -1; width: min(100%, calc(58svh * var(--ratio, .8))); }
   .hero-welcome { margin-bottom: 16px; }
   .hero-copy h1 { --size: clamp(48px, 15vw, 68px); }
   .couple-row, .couple-row:has(.no-photo) { flex-direction: column; align-items: center; gap: 26px; }

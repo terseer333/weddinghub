@@ -131,15 +131,8 @@ function revealOnScroll() {
 
 function renderGuestDashboard() {
   const galleryPhotos = WH.published(data.photos).filter(photo => !/^(bride|groom) portrait$/i.test(photo.caption || ''));
-  // Prefer the couple's chosen hero image, with their current published uploads as a
-  // live fallback when no hero image is set.
-  const heroImage = wedding.heroImage || galleryPhotos[0]?.url || "";
   const visibility = { story: WH.published(data.stories).length > 0, gallery: galleryPhotos.length > 0, events: WH.published(data.events).length > 0, announcements: WH.publicAnnouncements(data.announcements).length > 0 };
   Object.entries(visibility).forEach(([id, visible]) => { const section=document.getElementById(id); if(section)section.hidden=!visible; const link=document.querySelector(`.guest-links a[href="#${id}"]`); if(link)link.hidden=!visible; });
-  const heroPhoto = document.getElementById("heroPhoto");
-  const showHero = visible => { heroPhoto.hidden = !visible; document.getElementById("home").classList.toggle("has-photo", visible); };
-  showHero(Boolean(heroImage));
-  showPhoto(heroPhoto, heroImage, `${wedding.brideName} and ${wedding.groomName}`, () => showHero(false));
   const zone = WH.venueZone(wedding);
   const date = WH.formatDate(wedding.date, undefined, zone);
   const joined = (...parts) => parts.filter(Boolean).join(", ");
@@ -157,8 +150,6 @@ function renderGuestDashboard() {
   showLine("dressCode", wedding.dressCode);
   showReply();
   document.getElementById("footerDate").textContent = [date, wedding.city].filter(Boolean).join(" · ");
-  document.getElementById("myInvitation").href = `/event?token=${guest.token}`;
-  if (visibility.events) Object.assign(document.getElementById("exploreLink"), { href: "#events", textContent: "See the events" });
   document.getElementById("guestLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
   document.getElementById("footerLogo").innerHTML = coupleMark(wedding.brideName, wedding.groomName);
   const portrait = role => WH.published(data.photos).find(photo => (photo.caption || "").toLowerCase() === `${role} portrait`);
